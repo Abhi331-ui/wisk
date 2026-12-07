@@ -8,9 +8,11 @@
 - Atmospheric haze grows with depth, and depth-of-field blur is computed from distance to the focus plane.
 - Film grain, a warm soft-light grade and a vignette finish each frame.
 - **2D cel characters** have outlined bodies with a rim light and dot-eye faces. Cast: King Kev, the Tax Man, the Farmer, the Fort Guy, the Son, the Mercenaries, the World Leaders, and the Seagull Army.
-- Scene changes use a cartoon wave-swipe transition, plus a record-scratch freeze frame and a whip pan.
+- **One continuous camera move (a oner), with no cuts.** All seven sets stand along one stretch of coastline. Between beats the camera pulls up, banks and swoops across the water, passing islets, rocks and buoys, with speed lines and a whoosh. It then settles on a medium-wide frame on the first word of the next beat. Far backgrounds crossfade during each flight.
+- A record-scratch freeze frame and a quick whip pan to the summit both happen inside the same shot.
+- A soft bloom glow, like the pyramid video's, lights the sun, fireworks, crown, lanterns and stickers.
 
-## Voiceover (Kokoro TTS, voice `am_puck`, local and free)
+## Voiceover (local Kokoro TTS, voice `am_puck`)
 Want your own country? Easy! Buy an island, stick a flag in it, boom. You're king.
 Except... no. Buying an island doesn't make it a country. It's still inside someone else's country. And you still pay taxes. Damn.
 In 1970, an Australian farmer got mad about wheat rules, and declared his farm an independent nation. Australia's response? Pay your fucking taxes! Fifty years later, it shut down, owing millions.
