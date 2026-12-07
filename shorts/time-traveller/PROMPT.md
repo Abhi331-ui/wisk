@@ -14,24 +14,27 @@ Make a 9:16 vertical animated short (1080x1920, about 50 s) about a real inciden
 ## 3. The other characters
 Flat 2D period people from 1925 (suits, bowler hats, moustaches, police kepis). They are drawn in colour with no glow, so the glowing hero always stands out. Nobody but the viewer can see him.
 
-## 4. Camera: one continuous oner, low angle, always moving
-1. **No cuts at all.** The whole story is one long world laid out left to right, in this order:
-   - the time portal in the night sky
-   - a Paris street with the Eiffel Tower
-   - inside the Hôtel de Crillon meeting room
-   - André Poisson's scrapyard
+## 4. Camera: one continuous oner, low angle, moving in depth
+1. **No cuts at all.** The world is a real 2.5D space: every scene sits at its own spot on a ground map. The spots are spread **forward and sideways**, not in one line:
+   - the time portal
+   - the Paris street
+   - the hotel meeting room
+   - the scrapyard
    - the train station
-   - the second meeting
-   - the police
+   - Poisson's walk of shame
+   - the second hotel
+   - the police chase
    - the portal again
-2. **Every beat starts from a distance.** The camera starts wide and far away, then sways in toward the characters: a slow dolly-in with a gentle side-to-side sway, like a crane floating in. It ends close on their faces as the key word lands.
-3. **Low angle throughout.** The camera sits near the ground looking up:
+
+   The Eiffel Tower stands far away on the horizon the whole time and grows as we travel toward it.
+2. **The camera moves front and back as well as sideways.** It dollies **forward** through space (passing lamps, doorways and buildings, with real perspective), **pulls back** to reveal, and swings sideways and around to the next spot.
+3. **Every beat starts from a distance.** The camera is far back and wide, then sways forward toward the characters: a slow dolly-in with a gentle side-to-side sway and a slight roll, like a floating crane. It ends close on their faces as the key word lands.
+4. **Low angle throughout.** The camera stays at knee height looking slightly up:
    - the horizon is low in the frame
-   - the floor is a thin strip
-   - characters and the Eiffel Tower tower over the lens
-   - lots of sky, ceilings and lamps are visible above them
-4. **Moving between beats.** The camera never jumps. It pulls back and glides sideways along the world, with layered parallax (far skyline slow, buildings medium, lamps and foreground fast). It then swoops down and into the next spot while the Time Traveller walks or floats along with it.
-5. **Timing.** The camera arrives on the first word of each beat, using the voiceover's word timestamps.
+   - characters, buildings and the tower loom over the lens
+   - lots of night sky is visible above them
+5. **Moving between beats.** The camera pulls back, then glides and turns to the next spot, then pushes in again. The Time Traveller flies along beside it.
+6. **Timing.** The camera arrives on the first word of each beat, using the voiceover's word timestamps.
 
 ## 5. Look
 1. Night-time Paris in deep blues and purples.
@@ -60,5 +63,5 @@ Flat 2D period people from 1925 (suits, bowler hats, moustaches, police kepis). 
 
 ## 8. Tech
 1. HyperFrames composition, drawn on canvas as a pure function of time (no randomness at render).
-2. One world-space camera spline with sway and a low-angle horizon.
+2. A 2.5D world with perspective projection: billboards on a ground plane, with the camera's position, heading, roll and sway animated along one smooth path.
 3. QA with contact sheets and a freeze check before delivery.
