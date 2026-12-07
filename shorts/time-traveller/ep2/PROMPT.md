@@ -2,8 +2,7 @@
 
 ## 1. The ask
 1. Make a 9:16 vertical animated short (1080x1920, about 50 s), in English.
-2. The visual style, pacing and character look will match the YouTube reference the user is about to share. It is in Hindi; only the style is copied, never its script, characters or shots.
-3. **Do not start building until the reference has been reviewed.**
+2. The visual style, pacing and character look match the user's Hindi reference short ("3 Men to Hate"). Only the style is copied, never its script, drawings or shots. The reference cuts to a host on camera; this video is animation only.
 
 ## 2. What changes from Episode 1
 1. **No white glowing character.** The narrator is a voice only. The viewer is "you": a colourful 2D student (hoodie, backpack, expressive face) who rides a time machine to each stop. The final design follows the reference video.
@@ -62,16 +61,34 @@ On screen, three mystery silhouettes light up one by one, each with a label: EXA
    - a big MYTH stamp
 5. **Ending:** the student back home holding the homework, looking at camera. Three buttons pop up (EXAMS / SCHOOL / HOMEWORK) with "Who would you blame first?"
 
-## 8. Look
-1. Flat 2D illustrated style matched to the reference video: bold shapes, rich colour, warm glowing lights, soft bloom, gentle vignette.
-2. Characters are colourful and expressive, with no white glow.
+## 8. Look (matched to the reference)
+1. **Outlines:** bold dark ink outlines (5-6 px, round joins) on every character and prop, with a thin yellow rim line along one edge of each character.
+2. **Shading:** flat cel shading, two tones per surface, plus a soft glow: a light bloom over the frame and halos on portals, cards, lanterns, the navy intro panels and the internet screen.
+3. **Own designs.** The reference sets only pacing and look; every character, prop and layout is drawn fresh.
+4. **Students:** big round bald beige heads, dot eyes, tiny expressive mouths. White shirt, blue tie, blue trousers, navy backpack.
+5. **Historical figures:** caricatures with big heads (about one third of body height) and detailed faces (heavy brows, nose line, eye bags, moustache or beard), in period clothes:
+   - **Emperor Yang of Sui:** yellow dragon robe and the flat crown with bead strings.
+   - **Horace Mann:** grey sideburns, bow tie, waistcoat and frock coat.
+   - **"Roberto Nevilis":** a figure who glitches into question marks.
+6. **Hook:** pure white background, three black silhouettes with long grey shadows.
+7. **Number cards:** "1st", "2nd", "3rd" in a white handwritten font on purple (#9a6cf5), with thin sketch lines radiating from the centre. In the oner they are giant floating cards the camera flies straight through.
+8. **Character intros:** each figure first appears full-body on a dark navy background, with a soft floor shadow.
+9. **Backgrounds:** flat pastel rooms (beige walls, brown floor band) and bright outdoor scenes (blue sky, green grass, outlined cartoon trees).
+10. **Font:** a handwritten comic font for cards and labels.
+11. **Pacing:** something new on screen every 1.5–3 s.
 
-## 9. Audio and captions
+## 9. Extra fun (keeps it entertaining)
+1. Reaction bubbles over the student ("!!", "?!", "WOW", "OOF", "YEAH!", "NOOO", "HMM...", "LOL").
+2. Comic impact bursts with screen shake on big hits (GONG!, BONK!, BAM!, BUSTED!).
+3. Speed lines whenever the camera rushes between stops.
+4. Running gags: a sleeping exam candidate, a "YEAR 1 to 10" counter, a FREE SCHOOL picket sign, a glitching search result, a cursor that clicks HOMEWORK.
+
+## 10. Audio and captions
 1. Mike voice (ElevenLabs v4, excited).
 2. A light, bouncy music bed with themed sound effects: portal whoosh, gong (China), school bell (Massachusetts), glitch (internet), stamp slams.
 3. Bold word-synced captions, with the current word highlighted.
 
-## 10. Tech
+## 11. Tech
 1. HyperFrames composition, drawn on canvas as a pure function of time.
-2. A 2.5D billboard world with a perspective camera, reusing the Episode 1 engine.
+2. A 2.5D billboard world with a perspective camera, reusing the Episode 1 engine, redrawn in the outlined cel style.
 3. QA with contact sheets and a freeze check before delivery.
