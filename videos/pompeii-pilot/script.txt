@@ -1,0 +1,6 @@
+s1|Pompeii, 79 AD. Your school textbook says the volcano erupted on August 24th.
+s2|But in 2018, archaeologists found a note, scribbled in charcoal on a wall. Its date? Mid October. So let's go and see what really happened.
+s3|Around midday, Mount Vesuvius exploded. A column of ash and stone shot more than thirty kilometers into the sky.
+s4|For hours, pumice rained down on the town. Roofs collapsed. Thousands ran. But some people stayed behind.
+s5|Then, early the next morning, a glowing avalanche of scorching gas and ash came racing down the mountain.
+s6|No one could outrun it. In minutes, Pompeii was frozen in time. For almost seventeen hundred years.

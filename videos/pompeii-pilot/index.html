@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="assets/gsap.min.js"></script>
+    <link rel="stylesheet" href="hero.css" />
+    <script src="hero.js"></script>
+    <style>
+      @font-face { font-family: "Permanent Marker"; src: url("assets/fonts/permanent-marker-latin-400-normal.woff2") format("woff2"); }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: #070b1a; font-family: "Montserrat", sans-serif; }
+      .scene { position: absolute; inset: 0; overflow: hidden; }
+      .cam { position: absolute; inset: 0; transform-origin: 50% 60%; }
+      .abs { position: absolute; }
+      #s2, #s3, #s4, #s5, #s6 { opacity: 0; }
+
+      /* ---------- shared ---------- */
+      .star { position: absolute; width: 4px; height: 4px; border-radius: 50%; background: #cfe9ff; }
+      .portal { position: absolute; width: 380px; height: 380px; border-radius: 50%; border: 14px solid #5fe3ff;
+        box-shadow: 0 0 30px #5fe3ff, 0 0 90px rgba(95, 227, 255, 0.6), inset 0 0 60px rgba(95, 227, 255, 0.7);
+        background: radial-gradient(circle, rgba(95,227,255,0.35) 0%, rgba(20,40,90,0.6) 60%, rgba(7,11,26,0) 72%); }
+      .title { font-family: "Bebas Neue", sans-serif; color: #fff; letter-spacing: 10px; line-height: 0.9; }
+
+      /* ---------- scene 1 ---------- */
+      #s1 { background: radial-gradient(ellipse at 30% 55%, #13224a 0%, #070b1a 65%); }
+      #s1-title { left: 110px; top: 80px; font-size: 170px; text-shadow: 0 0 30px rgba(95, 227, 255, 0.5); }
+      #s1-year { left: 118px; top: 235px; font-size: 76px; color: #5fe3ff; letter-spacing: 14px; }
+      #book { left: 1010px; top: 330px; width: 780px; height: 500px; }
+      .page { position: absolute; top: 0; width: 380px; height: 480px; background: #e9dfc7; border-radius: 10px; padding: 46px 40px; color: #2b2622; }
+      .page.l { left: 0; transform: skewY(3deg); }
+      .page.r { left: 392px; transform: skewY(-3deg); }
+      .page h4 { font-family: "Bebas Neue", sans-serif; font-size: 52px; letter-spacing: 4px; color: #6b3f2f; }
+      .page p { font-size: 24px; font-weight: 700; margin-top: 18px; line-height: 1.35; color: #4a4038; }
+      .line { height: 12px; background: #cfc2a6; border-radius: 6px; margin-top: 18px; }
+      #aug { position: relative; display: inline-block; font-family: "Bebas Neue", sans-serif; font-size: 78px; color: #2b2622; margin-top: 22px; letter-spacing: 3px; }
+      #aug-mark { position: absolute; left: -10px; right: -10px; top: 18px; bottom: 6px; background: #ffd23f; z-index: -1; transform-origin: left center; border-radius: 6px; }
+      #q { left: 940px; top: 250px; font-family: "Bebas Neue", sans-serif; font-size: 150px; color: #ffd23f; text-shadow: 0 0 24px rgba(255, 210, 63, 0.6); }
+
+      /* ---------- scene 2 ---------- */
+      #s2 { background: radial-gradient(ellipse at 62% 45%, #8a7656 0%, #5b4a35 45%, #241c14 100%); }
+      .crack { position: absolute; height: 3px; background: #3b2f22; border-radius: 2px; opacity: 0.6; }
+      #yr { left: 1180px; top: 90px; font-family: "Bebas Neue", sans-serif; font-size: 120px; color: #ffd23f; letter-spacing: 8px; padding: 6px 30px; border: 8px solid #ffd23f; border-radius: 16px; transform: rotate(-6deg); text-shadow: 0 0 20px rgba(0,0,0,0.6); }
+      #scrib { left: 860px; top: 330px; font-family: "Permanent Marker", cursive; font-size: 150px; color: #1d1814; letter-spacing: 6px; transform: rotate(-3deg); }
+      #scrib-sub { left: 880px; top: 520px; font-family: "Permanent Marker", cursive; font-size: 40px; color: #2b241d; transform: rotate(-3deg); opacity: 0.85; }
+      #oct { left: 860px; top: 630px; padding: 18px 40px; background: #070b1a; border: 6px solid #5fe3ff; border-radius: 18px; box-shadow: 0 0 30px rgba(95,227,255,0.6); }
+      #oct span { font-family: "Bebas Neue", sans-serif; font-size: 96px; color: #fff; letter-spacing: 8px; }
+      #oct small { display: block; font-size: 26px; font-weight: 800; color: #5fe3ff; letter-spacing: 3px; }
+      #augcard { left: 1500px; top: 760px; padding: 18px 34px; background: #e9dfc7; border-radius: 14px; transform: rotate(5deg); }
+      #augcard span { font-family: "Bebas Neue", sans-serif; font-size: 80px; color: #2b2622; letter-spacing: 4px; }
+      #augx { position: absolute; inset: -20px; }
+      #iris { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; }
+
+      /* ---------- street (scenes 3 & 4) ---------- */
+      .sky3 { background: radial-gradient(ellipse at 60% 75%, #e0925a 0%, #a2583f 30%, #3b3150 70%, #1c1a33 100%); }
+      .sky4 { background: radial-gradient(ellipse at 60% 80%, #6e4a3a 0%, #3e2e2c 45%, #1b1517 100%); }
+      .ground { position: absolute; left: 0; right: 0; top: 900px; bottom: 0; background: #22160f; }
+      .house { position: absolute; bottom: 180px; }
+      .wall { position: absolute; inset: 0; background: #6b3f2f; border-top: 10px solid #4f2c20; }
+      .roof { position: absolute; left: -24px; right: -24px; top: -46px; height: 50px; background: #8a3b2a; clip-path: polygon(6% 0, 94% 0, 100% 100%, 0 100%); }
+      .door { position: absolute; bottom: 0; width: 90px; height: 170px; background: #1a0f0b; border-radius: 45px 45px 0 0; }
+      .col { position: absolute; bottom: 0; width: 26px; background: #9c8b72; border-radius: 4px 4px 0 0; }
+      .win { position: absolute; width: 60px; height: 44px; background: #1a0f0b; border-radius: 6px; }
+      .ash { position: absolute; border-radius: 50%; }
+      .rock { position: absolute; border-radius: 40% 55% 45% 60%; background: #b9ab95; box-shadow: inset -4px -4px 0 #8a7c68; }
+      .tag { font-family: "Bebas Neue", sans-serif; color: #ffd23f; letter-spacing: 6px; text-shadow: 0 0 18px rgba(0,0,0,0.9); }
+
+      /* ---------- scene 5 ---------- */
+      #s5 { background: radial-gradient(ellipse at 25% 70%, #4a2418 0%, #24140f 45%, #0d0a0c 100%); }
+      .puff { position: absolute; border-radius: 50%; }
+
+      /* ---------- scene 6 ---------- */
+      #s6 { background: radial-gradient(ellipse at 50% 60%, #3c393f 0%, #1d1b20 60%, #0b0a0d 100%); }
+      .flake { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: #a9a1a6; opacity: 0.7; }
+      #frozen { left: 0; right: 0; top: 110px; text-align: center; font-size: 160px; }
+      #years { left: 0; right: 0; top: 270px; text-align: center; font-family: "Bebas Neue", sans-serif; font-size: 70px; color: #5fe3ff; letter-spacing: 10px; }
+
+      /* ---------- overlays ---------- */
+      #flash { position: absolute; inset: 0; background: #fff; opacity: 0; z-index: 50; }
+      #dip { position: absolute; inset: 0; background: #2a2224; opacity: 0; z-index: 49; }
+      #caps { position: absolute; left: 0; right: 0; bottom: 26px; height: 120px; z-index: 60; }
+      .cap { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; font-weight: 800; font-size: 60px; color: #fff; opacity: 0;
+        text-shadow: 0 4px 0 #0d1530, 0 0 6px #0d1530, 0 0 14px rgba(13,21,48,0.9); -webkit-text-stroke: 2px #0d1530; padding: 0 160px; }
+      .cap b { color: #ffd23f; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="52.5" data-width="1920" data-height="1080">
+      <!-- ============ SCENE 1: intro + textbook ============ -->
+      <div id="s1" class="scene"><div class="cam" id="cam1">
+        <div id="stars1"></div>
+        <div id="portal1" class="portal" style="left:260px;top:430px"></div>
+        <div id="h1"></div>
+        <div id="s1-title" class="abs title">POMPEII</div>
+        <div id="s1-year" class="abs title">79 AD</div>
+        <div id="book" class="abs">
+          <div class="page l"><h4>HISTORY</h4><div class="line"></div><div class="line" style="width:80%"></div><div class="line"></div><div class="line" style="width:60%"></div><div class="line"></div><div class="line" style="width:70%"></div></div>
+          <div class="page r"><h4>VESUVIUS</h4><p>The volcano erupted on</p><div id="aug"><div id="aug-mark"></div>AUGUST 24</div><div class="line"></div><div class="line" style="width:75%"></div></div>
+        </div>
+        <div id="q" class="abs">?</div>
+      </div></div>
+
+      <!-- ============ SCENE 2: charcoal note ============ -->
+      <div id="s2" class="scene"><div class="cam" id="cam2">
+        <div id="cracks"></div>
+        <div id="yr" class="abs">2018</div>
+        <div id="scrib" class="abs">XVI K NOV</div>
+        <div id="scrib-sub" class="abs">charcoal, Pompeii house wall</div>
+        <div id="oct" class="abs"><small>THAT MEANS</small><span>OCTOBER 17</span></div>
+        <div id="augcard" class="abs"><span>AUGUST 24</span>
+          <svg id="augx" viewBox="0 0 100 100" preserveAspectRatio="none"><path id="x1" d="M8,10 L92,90" stroke="#e23b3b" stroke-width="9" stroke-linecap="round" fill="none"/><path id="x2" d="M92,10 L8,90" stroke="#e23b3b" stroke-width="9" stroke-linecap="round" fill="none"/></svg>
+        </div>
+        <div id="h2"></div>
+      </div>
+        <svg id="iris" viewBox="0 0 1920 1080"><circle id="iris-ring" cx="560" cy="560" r="0" fill="none" stroke="#5fe3ff" stroke-width="40" style="filter:drop-shadow(0 0 30px #5fe3ff)"/></svg>
+      </div>
+
+      <!-- ============ SCENE 3: eruption ============ -->
+      <div id="s3" class="scene sky3"><div class="cam" id="cam3">
+        <svg class="abs" style="left:0;top:0" width="1920" height="1080"><path d="M560,900 L1130,360 Q1200,330 1250,352 Q1300,330 1370,360 L1920,860 L1920,900 Z" fill="#3b2a2e"/><path d="M1130,360 Q1200,330 1250,352 Q1300,330 1370,360 L1330,420 L1170,420 Z" fill="#2c1e22"/></svg>
+        <div id="column3"></div>
+        <div id="town3"></div>
+        <div class="ground"></div>
+        <div id="p31"></div><div id="p32"></div><div id="p33"></div>
+        <div id="h3"></div>
+        <div id="km" class="abs" style="left:1380px;top:40px;width:420px;height:340px">
+          <div id="km-line" class="abs" style="left:20px;top:20px;width:8px;height:300px;background:#ffd23f;border-radius:4px;transform-origin:50% 100%"></div>
+          <div id="km-txt" class="abs tag" style="left:50px;top:100px;font-size:100px;line-height:0.9">30+ KM<br />HIGH</div>
+        </div>
+      </div></div>
+
+      <!-- ============ SCENE 4: pumice rain ============ -->
+      <div id="s4" class="scene sky4"><div class="cam" id="cam4">
+        <svg class="abs" style="left:0;top:0" width="1920" height="1080"><path d="M560,900 L1130,360 Q1200,330 1250,352 Q1300,330 1370,360 L1920,860 L1920,900 Z" fill="#2a1f22"/></svg>
+        <div id="column4"></div>
+        <div id="town4"></div>
+        <div class="ground" style="background:#1d140f"></div>
+        <div id="rocks"></div>
+        <div id="p41"></div><div id="p42"></div><div id="p43"></div>
+        <div id="h4"></div>
+        <div id="stay" class="abs tag" style="left:1300px;top:470px;font-size:64px">SOME STAYED</div>
+      </div></div>
+
+      <!-- ============ SCENE 5: pyroclastic surge ============ -->
+      <div id="s5" class="scene"><div class="cam" id="cam5">
+        <svg class="abs" style="left:0;top:0" width="1920" height="1080"><path d="M-100,860 L330,330 Q390,300 440,322 Q500,300 560,330 L1100,860 Z" fill="#2a1a1a"/><path d="M0,860 L1920,860 L1920,1080 L0,1080 Z" fill="#120c0b"/></svg>
+        <div id="town5"></div>
+        <div id="surge"></div>
+        <div id="h5"></div>
+        <div id="surge-tag" class="abs tag" style="left:1180px;top:120px;font-size:70px;text-align:right;width:640px">PYROCLASTIC SURGE<br /><span style="color:#ff7a2f">100+ KM/H</span></div>
+      </div></div>
+
+      <!-- ============ SCENE 6: frozen in time ============ -->
+      <div id="s6" class="scene"><div class="cam" id="cam6">
+        <div id="town6"></div>
+        <div class="ground" style="background:#2c2a2e"></div>
+        <div id="flakes"></div>
+        <div id="portal6" class="portal" style="left:1250px;top:470px"></div>
+        <div id="h6"></div>
+        <div id="frozen" class="abs title">FROZEN IN TIME</div>
+        <div id="years" class="abs">79 AD &rarr; 1748</div>
+      </div></div>
+
+      <div id="dip"></div>
+      <div id="flash"></div>
+      <div id="caps"></div>
+
+      <audio id="vo" data-start="0" data-duration="52.5" data-track-index="2" src="audio/mix.wav" data-volume="1"></audio>
+    </div>
+
+    <script>
+      // ---------- deterministic helpers ----------
+      function mulberry32(a) { return function () { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+      const R = mulberry32(79);
+      const $ = (s) => document.querySelector(s);
+      const H = (sel, html) => { $(sel).innerHTML = html; };
+
+      // ---------- build static art ----------
+      let st = ""; for (let i = 0; i < 90; i++) st += `<div class="star" style="left:${(R()*1920)|0}px;top:${(R()*1080)|0}px;opacity:${(0.2+R()*0.7).toFixed(2)};transform:scale(${(0.5+R()*1.2).toFixed(2)})"></div>`;
+      H("#stars1", st);
+      let cr = ""; for (let i = 0; i < 26; i++) cr += `<div class="crack" style="left:${(R()*1900)|0}px;top:${(R()*1060)|0}px;width:${(40+R()*160)|0}px;transform:rotate(${((R()-0.5)*70)|0}deg)"></div>`;
+      H("#cracks", cr);
+
+      function town(seed, wall, roof, scale) {
+        const r = mulberry32(seed); let out = "", x = -40;
+        while (x < 1960) {
+          const w = 260 + ((r() * 200) | 0), h = 230 + ((r() * 120) | 0);
+          let inner = `<div class="wall" style="background:${wall}"></div><div class="roof" style="background:${roof}"></div>`;
+          inner += `<div class="door" style="left:${(w/2-45)|0}px"></div>`;
+          if (r() > 0.45) { inner += `<div class="col" style="left:18px;height:${h-20}px"></div><div class="col" style="right:18px;height:${h-20}px"></div>`; }
+          else inner += `<div class="win" style="left:30px;top:50px"></div><div class="win" style="right:30px;top:50px"></div>`;
+          out += `<div class="house" style="left:${x}px;width:${w}px;height:${h}px;transform:scale(${scale});transform-origin:50% 100%">${inner}</div>`;
+          x += w + 40 + ((r() * 30) | 0);
+        }
+        return out;
+      }
+      H("#town3", town(3, "#6b3f2f", "#8a3b2a", 1));
+      H("#town4", town(3, "#4e3229", "#5e2e24", 1));
+      H("#town5", `<div class="abs" style="left:1080px;top:0;width:1100px;height:1080px;transform:scale(0.45);transform-origin:0 86%">${town(5, "#3d2620", "#4f251c", 1)}</div>`);
+      H("#town6", town(3, "#5a5458", "#6a6266", 1));
+      // roof that collapses in scene 4 (second house)
+      const houses4 = document.querySelectorAll("#town4 .house");
+      const fallHouse = houses4[3]; fallHouse.id = "fallhouse"; fallHouse.querySelector(".roof").id = "fallroof";
+
+      function column(sel, seed, grown) {
+        const r = mulberry32(seed); let out = "";
+        for (let i = 0; i < 26; i++) {
+          const k = i / 25, y = 360 - k * 330, spread = 30 + k * k * 420;
+          const size = 90 + k * 170 + r() * 60, x = 1250 + (r() - 0.5) * spread * 1.6;
+          const c = ["#5e5560", "#6f666f", "#4c444e", "#857b82"][(r() * 4) | 0];
+          out += `<div class="ash a${i}" style="left:${(x-size/2)|0}px;top:${(y-size/2)|0}px;width:${size|0}px;height:${size|0}px;background:${c}"></div>`;
+        }
+        // umbrella cap
+        for (let i = 0; i < 9; i++) { const x = 820 + i * 110 + r() * 30, s = 200 + r() * 90; out += `<div class="ash cap${i}" style="left:${x-s/2|0}px;top:${-60 + r()*60|0}px;width:${s|0}px;height:${s|0}px;background:#4f474f"></div>`; }
+        H(sel, out);
+      }
+      column("#column3", 11); column("#column4", 11);
+
+      let rk = ""; for (let i = 0; i < 70; i++) { const s = 10 + ((R() * 18) | 0); rk += `<div class="rock" style="left:${(R()*1920)|0}px;top:${-40 - ((R()*300)|0)}px;width:${s}px;height:${s}px"></div>`; }
+      H("#rocks", rk);
+      let pf = ""; for (let i = 0; i < 34; i++) {
+        const s = 160 + ((R() * 220) | 0), x = (R() * 900) | 0, y = 420 + ((R() * 420) | 0);
+        pf += `<div class="puff" style="left:${x}px;top:${y}px;width:${s}px;height:${s}px;background:radial-gradient(circle at 45% 40%, ${["#ffb347","#ff8a3d","#c4562b","#7a4a3a"][i%4]} 0%, ${["#ff7a2f","#d2602e","#8a3a22","#5a3a32"][i%4]} 30%, #5a2a1e 60%, #2a1712 82%, rgba(59,29,23,0) 100%)"></div>`; }
+      H("#surge", `<div id="surge-body" class="abs" style="left:-900px;top:0;width:1100px;height:1080px;filter:blur(7px)">${pf}</div>`);
+      let fl = ""; for (let i = 0; i < 60; i++) fl += `<div class="flake" style="left:${(R()*1920)|0}px;top:${-20 - ((R()*400)|0)}px"></div>`;
+      H("#flakes", fl);
+
+      // characters
+      const place = (sel, x, y, s) => { const el = $(sel); el.style.left = x + "px"; el.style.top = y + "px"; gsap.set(el, { scale: s }); };
+      makeHero($("#h1"), { device: true }); place("#h1", 300, 360, 0.85);
+      makeHero($("#h2"), { device: true }); place("#h2", 260, 360, 0.85);
+      makeHero($("#h3"), { device: true, mouth: "flat" }); place("#h3", 120, 380, 0.8);
+      makeHero($("#h4"), { device: true, mouth: "worry" }); place("#h4", 140, 380, 0.8);
+      makeHero($("#h5"), { device: true, mouth: "worry" }); place("#h5", 1380, 360, 0.85);
+      makeHero($("#h6"), { device: true, mouth: "sad" }); place("#h6", 760, 360, 0.85);
+      const locals = [["#p31", "#b8503a", 600], ["#p32", "#3f7a6a", 860], ["#p33", "#c49a3a", 1040], ["#p41", "#b8503a", 560], ["#p42", "#3f7a6a", 760], ["#p43", "#c49a3a", 1240]];
+      locals.forEach(([s, c, x]) => { makeHero($(s), { sash: c, belt: "#5a3420", mouth: "smile" }); place(s, x, 340, 0.55); });
+
+      // ---------- captions ----------
+      const LINES = [
+        [0.3, 6.91, "Pompeii, 79 AD.|Your school textbook says|the volcano erupted|on <b>August 24th.</b>"],
+        [7.9, 11.03, "But in <b>2018,</b>|archaeologists found a note,|scribbled in <b>charcoal</b> on a wall.|Its date?|<b>Mid October.</b>|So let's go and see|what really happened."],
+        [19.6, 8.3, "Around midday,|Mount Vesuvius <b>exploded.</b>|A column of ash and stone|shot more than <b>thirty kilometers</b>|into the sky."],
+        [28.5, 7.47, "For hours,|<b>pumice</b> rained down on the town.|Roofs collapsed.|Thousands ran.|But some people <b>stayed behind.</b>"],
+        [36.6, 6.89, "Then, early the next morning,|a <b>glowing avalanche</b>|of scorching gas and ash|came racing down the mountain."],
+        [44.1, 7.1, "No one could <b>outrun it.</b>|In minutes, Pompeii was|<b>frozen in time.</b>|For almost seventeen hundred years."],
+      ];
+      const CAPS = []; let ci = 0, capHTML = "";
+      LINES.forEach(([t0, dur, text]) => {
+        const chunks = text.split("|"), w = chunks.map((c) => c.replace(/<[^>]+>/g, "").length + (/[.?]$/.test(c.replace(/<[^>]+>/g, "")) ? 9 : /,$/.test(c) ? 4 : 0));
+        const tot = w.reduce((a, b) => a + b, 0); let t = t0;
+        chunks.forEach((c, i) => { const d = (w[i] / tot) * dur; capHTML += `<div class="cap" id="cap${ci}">${c}</div>`; CAPS.push([ci++, t, d]); t += d; });
+      });
+      H("#caps", capHTML);
+
+      // ---------- timeline ----------
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+
+      CAPS.forEach(([i, t, d]) => {
+        tl.fromTo(`#cap${i}`, { opacity: 0, y: 24, scale: 0.92 }, { opacity: 1, y: 0, scale: 1, duration: 0.14, ease: "back.out(2)" }, t);
+        tl.to(`#cap${i}`, { opacity: 0, duration: 0.08, ease: "none" }, t + d - 0.04);
+      });
+
+      function breathe(sel, t, dur) { const n = Math.max(1, Math.floor(dur / 1.3)); tl.to(`${sel} .body`, { y: -5, duration: 0.65, ease: "sine.inOut", yoyo: true, repeat: n * 2 - 1 }, t); }
+      function walk(sel, t, dur, period, amp) {
+        const n = Math.max(1, Math.round(dur / period)); amp = amp || 24;
+        tl.fromTo(`${sel} .legL`, { rotation: -amp }, { rotation: amp, immediateRender: false, duration: period / 2, ease: "sine.inOut", yoyo: true, repeat: n * 2 - 1 }, t);
+        tl.fromTo(`${sel} .legR`, { rotation: amp }, { rotation: -amp, immediateRender: false, duration: period / 2, ease: "sine.inOut", yoyo: true, repeat: n * 2 - 1 }, t);
+        tl.fromTo(`${sel} .armL`, { rotation: amp * 0.8 }, { rotation: -amp * 0.4, immediateRender: false, duration: period / 2, ease: "sine.inOut", yoyo: true, repeat: n * 2 - 1 }, t);
+        tl.fromTo(`${sel} .armR`, { rotation: amp * 0.4 }, { rotation: -amp * 0.8, immediateRender: false, duration: period / 2, ease: "sine.inOut", yoyo: true, repeat: n * 2 - 1 }, t);
+      }
+      function settle(sel, t) {
+        tl.to(`${sel} .legL`, { rotation: 6, duration: 0.2 }, t); tl.to(`${sel} .legR`, { rotation: -6, duration: 0.2 }, t);
+        tl.to(`${sel} .armL`, { rotation: 14, duration: 0.2 }, t); tl.to(`${sel} .armR`, { rotation: -14, duration: 0.2 }, t);
+      }
+      function shake(sel, t, dur, amt) { const n = Math.round(dur / 0.06); tl.fromTo(sel, { x: -amt }, { x: amt, immediateRender: false, duration: 0.03, ease: "none", yoyo: true, repeat: n }, t); tl.set(sel, { x: 0 }, t + n * 0.03 + 0.03); }
+
+      // ===== S1 0 → 7.6 =====
+      tl.fromTo("#cam1", { scale: 1 }, { scale: 1.06, duration: 7.6, ease: "none" }, 0);
+      tl.from("#stars1 .star", { opacity: 0, duration: 0.8, stagger: 0.006, ease: "power1.out" }, 0);
+      tl.from("#portal1", { scale: 0, rotation: -180, duration: 0.6, ease: "back.out(1.6)" }, 0.15);
+      tl.fromTo("#portal1", { rotation: 0 }, { rotation: 40, duration: 2, ease: "none" }, 0.75);
+      tl.from("#h1", { scale: 0.1, opacity: 0, y: -120, duration: 0.7, ease: "back.out(1.4)" }, 0.55);
+      tl.to("#portal1", { scale: 0, opacity: 0, duration: 0.4, ease: "power2.in" }, 1.6);
+      tl.to("#h1 .armR", { rotation: -150, duration: 0.25, ease: "power2.out" }, 1.1);
+      tl.to("#h1 .armR .fore", { rotation: 20, duration: 0.18, yoyo: true, repeat: 3, ease: "sine.inOut" }, 1.35);
+      tl.to("#h1 .armR", { rotation: -14, duration: 0.3, ease: "power2.inOut" }, 2.15);
+      heroFace(tl, "#h1", "grin", 0.9, [-10, 10, -4]);
+      breathe("#h1", 2.4, 5);
+      tl.from("#s1-title", { x: -80, opacity: 0, duration: 0.6, ease: "expo.out" }, 0.35);
+      tl.from("#s1-year", { y: 30, opacity: 0, duration: 0.5, ease: "power3.out" }, 0.9);
+      tl.from("#book", { y: 140, rotation: 6, opacity: 0, duration: 0.6, ease: "back.out(1.3)" }, 2.4);
+      tl.from("#aug-mark", { scaleX: 0, duration: 0.45, ease: "power2.out" }, 5.4);
+      tl.to("#h1 .armR", { rotation: -95, duration: 0.3, ease: "back.out(2)" }, 4.6);
+      heroFace(tl, "#h1", "flat", 4.6, [14, -18, 0]);
+      tl.from("#q", { scale: 0, rotation: -30, opacity: 0, duration: 0.45, ease: "back.out(2.5)" }, 6.2);
+      tl.to("#h1 .head", { rotation: 10, duration: 0.3, ease: "power2.out" }, 6.2);
+
+      // ===== S1 → S2 blur crossfade 7.3 → 7.8 =====
+      tl.to("#s2", { opacity: 1, duration: 0.5, ease: "power1.inOut" }, 7.3);
+      tl.fromTo("#s1", { filter: "blur(0px)" }, { filter: "blur(14px)", duration: 0.5, ease: "power1.in" }, 7.3);
+      tl.set("#s1", { opacity: 0 }, 7.8);
+
+      // ===== S2 7.6 → 19.3 =====
+      tl.fromTo("#cam2", { scale: 1.04 }, { scale: 1.1, duration: 11.7, ease: "none" }, 7.6);
+      tl.from("#h2", { x: -400, duration: 0.8, ease: "power3.out" }, 7.5);
+      walk("#h2", 7.5, 0.8, 0.4, 22); settle("#h2", 8.3);
+      breathe("#h2", 8.6, 7);
+      tl.from("#yr", { scale: 2.4, opacity: 0, duration: 0.35, ease: "power4.in" }, 8.2);
+      shake("#cam2", 8.55, 0.2, 6);
+      tl.fromTo("#scrib", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 1.3, ease: "power1.inOut" }, 10.4);
+      tl.from("#scrib-sub", { opacity: 0, y: 14, duration: 0.5, ease: "power2.out" }, 11.4);
+      tl.to("#h2 .armR", { rotation: -100, duration: 0.3, ease: "back.out(2)" }, 10.4);
+      heroFace(tl, "#h2", "open", 10.4, [-8, 8, -3]);
+      tl.from("#oct", { scale: 0.4, opacity: 0, duration: 0.45, ease: "back.out(2)" }, 13.2);
+      heroFace(tl, "#h2", "shock", 13.3, [-16, 16, -8]);
+      tl.to("#h2 .armL", { rotation: 150, duration: 0.25, ease: "power2.out" }, 13.3);
+      tl.to("#h2 .armR", { rotation: -150, duration: 0.25, ease: "power2.out" }, 13.3);
+      tl.from("#augcard", { x: 300, rotation: 30, opacity: 0, duration: 0.5, ease: "power3.out" }, 13.9);
+      tl.fromTo("#x1", { strokeDasharray: 120, strokeDashoffset: 120 }, { strokeDashoffset: 0, duration: 0.18, ease: "power2.in" }, 14.5);
+      tl.fromTo("#x2", { strokeDasharray: 120, strokeDashoffset: 120 }, { strokeDashoffset: 0, duration: 0.18, ease: "power2.in" }, 14.7);
+      shake("#augcard", 14.9, 0.2, 5);
+      settle("#h2", 15.6);
+      heroFace(tl, "#h2", "grin", 15.6, [10, -10, 0]);
+      tl.to("#h2 .armL", { rotation: 70, duration: 0.3, ease: "back.out(2)" }, 16.6);
+      tl.to("#h2 .armL .fore", { rotation: -110, duration: 0.3, ease: "back.out(2)" }, 16.6);
+      tl.to("#h2 .device", { scale: 1.8, duration: 0.15, yoyo: true, repeat: 5, ease: "sine.inOut" }, 17.0);
+      // portal iris → S3
+      tl.to("#iris-ring", { attr: { r: 1400 }, duration: 1.0, ease: "power2.in" }, 18.4);
+      tl.fromTo("#s3", { clipPath: "circle(0px at 560px 560px)" }, { clipPath: "circle(1750px at 560px 560px)", duration: 0.9, ease: "power2.in" }, 18.5);
+      tl.set("#s3", { opacity: 1 }, 18.5);
+      tl.set("#s2", { opacity: 0 }, 19.45);
+
+      // ===== S3 19.3 → 28.2 =====
+      tl.fromTo("#cam3", { scale: 1 }, { scale: 1.07, duration: 8.9, ease: "none" }, 19.3);
+      tl.from("#h3", { scale: 0.1, opacity: 0, duration: 0.5, ease: "back.out(1.6)" }, 19.4);
+      breathe("#h3", 20, 8);
+      [["#p31", 0], ["#p32", 1], ["#p33", 2]].forEach(([s, i]) => { tl.from(s, { x: -260 - i * 40, duration: 1.6, ease: "none" }, 19.3); walk(s, 19.3, 1.6, 0.55, 20); settle(s, 20.9); });
+      tl.from("#column3 .ash", { scale: 0, opacity: 0, duration: 0.9, stagger: 0.09, ease: "power2.out" }, 21.2);
+      tl.to("#column3 .ash", { y: -12, duration: 1.4, yoyo: true, repeat: 3, ease: "sine.inOut", stagger: 0.05 }, 24.2);
+      tl.fromTo("#flash", { opacity: 0.85 }, { opacity: 0, immediateRender: false, duration: 0.5, ease: "power2.out" }, 21.2);
+      shake("#cam3", 21.2, 0.9, 10);
+      heroFace(tl, "#h3", "shock", 21.3, [-16, 16, -8]);
+      ["#p31", "#p32", "#p33"].forEach((s, i) => { heroFace(tl, s, "shock", 21.4 + i * 0.1, [-14, 14, -6]); tl.to(`${s} .head`, { y: -10, duration: 0.2, ease: "power2.out" }, 21.4); tl.to(`${s} .armL`, { rotation: 140, duration: 0.25, ease: "power2.out" }, 21.6 + i * 0.1); tl.to(`${s} .armR`, { rotation: -140, duration: 0.25, ease: "power2.out" }, 21.6 + i * 0.1); });
+      tl.to("#h3 .armR", { rotation: -120, duration: 0.3, ease: "back.out(2)" }, 23.0);
+      tl.from("#km-line", { scaleY: 0, duration: 0.6, ease: "power2.out" }, 24.8);
+      tl.from("#km-txt", { x: 40, opacity: 0, duration: 0.45, ease: "power3.out" }, 25.0);
+
+      // ===== S3 → S4 ash dip 27.9 → 28.5 =====
+      tl.to("#dip", { opacity: 1, duration: 0.3, ease: "power1.in" }, 27.9);
+      tl.set("#s4", { opacity: 1 }, 28.2); tl.set("#s3", { opacity: 0 }, 28.2);
+      tl.to("#dip", { opacity: 0, duration: 0.35, ease: "power1.out" }, 28.2);
+
+      // ===== S4 28.2 → 36.3 =====
+      tl.fromTo("#cam4", { scale: 1.02 }, { scale: 1.08, duration: 8.1, ease: "none" }, 28.2);
+      document.querySelectorAll("#rocks .rock").forEach((el, i) => {
+        const r = mulberry32(400 + i), period = 1.1 + r() * 0.9, delay = r() * period, n = Math.ceil(8 / period);
+        tl.fromTo(el, { y: 0, rotation: 0 }, { y: 1200, rotation: 360, duration: period, ease: "power1.in", repeat: n }, 28.2 + delay);
+      });
+      tl.from("#h4", { y: 30, opacity: 0, duration: 0.4, ease: "power2.out" }, 28.3);
+      tl.to("#h4 .armR", { rotation: -165, duration: 0.3, ease: "back.out(2)" }, 28.6);
+      tl.to("#h4 .armR .fore", { rotation: -70, duration: 0.3, ease: "back.out(2)" }, 28.6);
+      heroFace(tl, "#h4", "worry", 28.6, [8, -8, 0]);
+      ["#p41", "#p42", "#p43"].forEach((s, i) => { heroFace(tl, s, "worry", 28.2, [10, -10, 0]); tl.from(s, { opacity: 0, duration: 0.3 }, 28.2); });
+      // roof collapse
+      tl.to("#fallroof", { rotation: 14, y: 60, duration: 0.35, ease: "power2.in" }, 30.7);
+      tl.to("#fallroof", { y: 230, rotation: 22, opacity: 0, duration: 0.45, ease: "power2.in" }, 31.05);
+      shake("#cam4", 31.1, 0.4, 7);
+      // run
+      ["#p41", "#p42"].forEach((s, i) => { heroFace(tl, s, "shock", 31.8, [-14, 14, -6]); tl.to(s, { x: 1500 - i * 200, duration: 2.6, ease: "power1.in" }, 32.0 + i * 0.15); walk(s, 32.0 + i * 0.15, 2.6, 0.32, 38); });
+      // one stays: crouch
+      tl.to("#p43 .legL", { rotation: 70, duration: 0.4, ease: "power2.out" }, 33.6);
+      tl.to("#p43 .legL .shin", { rotation: -120, duration: 0.4, ease: "power2.out" }, 33.6);
+      tl.to("#p43 .legR", { rotation: -70, duration: 0.4, ease: "power2.out" }, 33.6);
+      tl.to("#p43 .legR .shin", { rotation: 120, duration: 0.4, ease: "power2.out" }, 33.6);
+      tl.to("#p43 .body", { y: 80, duration: 0.4, ease: "power2.out" }, 33.6);
+      tl.to("#p43 .armL", { rotation: 160, duration: 0.4 }, 33.6); tl.to("#p43 .armR", { rotation: -160, duration: 0.4 }, 33.6);
+      heroFace(tl, "#p43", "sad", 33.6, [12, -12, 0]);
+      tl.from("#stay", { y: 30, opacity: 0, duration: 0.45, ease: "back.out(2)" }, 33.9);
+      heroFace(tl, "#h4", "sad", 34.0, [14, -14, 0]);
+
+      // ===== S4 → S5 crossfade 36.0 → 36.6 =====
+      tl.to("#s5", { opacity: 1, duration: 0.6, ease: "power1.inOut" }, 36.0);
+      tl.set("#s4", { opacity: 0 }, 36.6);
+
+      // ===== S5 36.3 → 43.8 =====
+      tl.fromTo("#cam5", { scale: 1 }, { scale: 1.06, duration: 7.5, ease: "none" }, 36.3);
+      tl.from("#h5", { x: 200, opacity: 0, duration: 0.6, ease: "power3.out" }, 36.2);
+      breathe("#h5", 36.8, 6);
+      tl.to("#h5 .head", { rotation: -12, duration: 0.4, ease: "power2.out" }, 37.4);
+      tl.fromTo("#surge-body", { x: 0 }, { x: 1500, duration: 5.2, ease: "power1.in" }, 38.4);
+      tl.from("#surge .puff", { scale: 0.2, duration: 1.2, stagger: 0.03, ease: "power2.out" }, 38.4);
+      tl.to("#surge .puff", { scale: 1.25, duration: 2.2, stagger: 0.04, ease: "sine.inOut" }, 40.4);
+      tl.from("#surge-tag", { x: 60, opacity: 0, duration: 0.5, ease: "expo.out" }, 39.6);
+      heroFace(tl, "#h5", "shock", 39.4, [-16, 16, -8]);
+      tl.to("#h5 .armL", { rotation: 60, duration: 0.3, ease: "back.out(2)" }, 41.8);
+      tl.to("#h5 .armL .fore", { rotation: -110, duration: 0.3, ease: "back.out(2)" }, 41.8);
+      tl.to("#h5 .device", { scale: 1.8, duration: 0.12, yoyo: true, repeat: 5, ease: "sine.inOut" }, 42.2);
+      shake("#cam5", 41.5, 2.2, 6);
+
+      // ===== S5 → S6 white flash 43.5 → 44.3 =====
+      tl.to("#flash", { opacity: 1, duration: 0.3, ease: "power2.in" }, 43.5);
+      tl.set("#s6", { opacity: 1 }, 43.8); tl.set("#s5", { opacity: 0 }, 43.8);
+      tl.to("#flash", { opacity: 0, duration: 0.9, ease: "power2.out" }, 43.8);
+
+      // ===== S6 43.8 → 52.5 =====
+      tl.fromTo("#cam6", { scale: 1.08 }, { scale: 1, duration: 8.7, ease: "power1.out" }, 43.8);
+      document.querySelectorAll("#flakes .flake").forEach((el, i) => {
+        const r = mulberry32(900 + i), period = 4 + r() * 3, n = Math.ceil(9 / period);
+        tl.fromTo(el, { y: 0, x: 0 }, { y: 1300, x: (r() - 0.5) * 120, duration: period, ease: "none", repeat: n }, 43.8 + r() * period);
+      });
+      breathe("#h6", 44.2, 6);
+      tl.from("#h6", { opacity: 0, duration: 0.6, ease: "power1.out" }, 44.0);
+      tl.to("#h6 .head", { rotation: 8, y: 6, duration: 0.8, ease: "sine.inOut" }, 45.2);
+      tl.from("#frozen", { letterSpacing: "40px", opacity: 0, duration: 1.2, ease: "power3.out" }, 46.4);
+      tl.from("#years", { y: 20, opacity: 0, duration: 0.6, ease: "power2.out" }, 49.0);
+      tl.from("#portal6", { scale: 0, rotation: 120, duration: 0.6, ease: "back.out(1.6)" }, 50.0);
+      tl.to("#h6", { x: 560, duration: 1.0, ease: "power1.inOut" }, 50.6);
+      walk("#h6", 50.6, 1.0, 0.45, 22);
+      tl.to("#h6", { scale: 0.2, opacity: 0, duration: 0.4, ease: "power2.in" }, 51.5);
+      tl.to("#cam6", { opacity: 0, duration: 0.8, ease: "power1.in" }, 51.7);
+
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>

@@ -1,0 +1,17 @@
+.hero { position: absolute; width: 300px; height: 600px; transform-origin: 150px 600px; }
+.hero .body { position: absolute; inset: 0; filter: drop-shadow(0 0 6px rgba(220, 240, 255, 0.95)) drop-shadow(0 0 26px rgba(130, 205, 255, 0.75)) drop-shadow(0 0 70px rgba(90, 170, 255, 0.45)); }
+.hero .limb, .hero .joint { position: absolute; width: 0; height: 0; }
+.hero .joint { left: 0; }
+.hero .seg { position: absolute; left: 0; top: 0; background: #f7fbff; }
+.hero .hand { position: absolute; width: 42px; height: 42px; border-radius: 50%; background: #f7fbff; left: -8px; bottom: -14px; }
+.hero .foot { position: absolute; width: 56px; height: 30px; border-radius: 15px; background: #f7fbff; left: -15px; bottom: -6px; }
+.hero .legL .foot { left: -30px; }
+.hero .device { position: absolute; width: 34px; height: 20px; border-radius: 6px; background: #5fe3ff; left: -4px; bottom: 34px; box-shadow: 0 0 14px #5fe3ff, 0 0 30px #5fe3ff; }
+.hero .head { position: absolute; left: 80px; top: 0; width: 140px; height: 140px; }
+.hero .head svg { display: block; overflow: visible; }
+.hero .armL { transform: rotate(14deg); }
+.hero .armR { transform: rotate(-14deg); }
+.hero .armL .fore { transform: rotate(-8deg); }
+.hero .armR .fore { transform: rotate(8deg); }
+.hero .legL { transform: rotate(6deg); }
+.hero .legR { transform: rotate(-6deg); }
