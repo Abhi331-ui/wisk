@@ -16,7 +16,7 @@
 ## 3. Hook (first 3 seconds)
 "What if you could time travel, and meet the three people who ruined your life? The one who made exams, the one who made school, and the one who invented homework!"
 
-On screen, three mystery silhouettes light up one by one, each with a label: EXAMS, SCHOOL, HOMEWORK.
+On screen, three mystery silhouettes light up one by one, each with a label: EXAMS, SCHOOL, HOMEWORK. As each label lands, a framed **real portrait** pops up once: Yan Liben's painting of Emperor Yang of Sui, the c.1850 daguerreotype of Horace Mann, and for "Roberto Nevilis" a "?" frame reading "no real photo exists" (setting up the twist). Sources are in `real-portraits/SOURCES.md`.
 
 ## 4. Script (about 140 words, excited and funny)
 1. What if you could time travel, and meet the three people who ruined your life? The one who made exams, the one who made school, and the one who invented homework!
