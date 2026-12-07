@@ -1,6 +1,6 @@
 # What If You Bought an Island and Started Your Own Country?
 
-9:16 Short, about 47 s, English. Comedy explainer with mild uncensored profanity.
+9:16 Short, 45.3 s, English. Comedy explainer with mild uncensored profanity.
 
 ## Look
 - **Painted 2.5D multiplane world** in canvas 2D, with no 3D models. Each scene is built from drawn layers placed at real depths: sky, sun, clouds, far land, a perspective ocean or field plane, the hero set, and foreground leaves, sand and spray.
@@ -8,11 +8,17 @@
 - Atmospheric haze grows with depth, and depth-of-field blur is computed from distance to the focus plane.
 - Film grain, a warm soft-light grade and a vignette finish each frame.
 - **2D cel characters** have outlined bodies with a rim light and dot-eye faces. Cast: King Kev, the Tax Man, the Farmer, the Fort Guy, the Son, the Mercenaries, the World Leaders, and the Seagull Army.
-- **One continuous camera move (a oner), with no cuts.** All seven sets stand along one stretch of coastline. Between beats the camera pulls up, banks and swoops across the water, passing islets, rocks and buoys, with speed lines and a whoosh. It then settles on a medium-wide frame on the first word of the next beat. Far backgrounds crossfade during each flight.
+- **One continuous camera move (a oner), with no cuts, going forward, back and sideways.** The seven sets are spread across the coast at different depths. The camera pushes forward into the farm, pulls back and then glides sideways to the fort, pushes forward to the beach and the summit, pulls back to the dusk island, and pushes forward to the hammock. Backward flights retreat first and then truck sideways; forward flights slide first and then push in, so nothing clips the lens. Within each beat the camera keeps drifting: a sideways truck, a breathing forward and back dolly, sway and a slight roll. Flights pass islets, rocks and buoys, with speed lines and a whoosh. It then settles on a medium-wide frame on the first word of the next beat. Far backgrounds crossfade during each flight.
 - A record-scratch freeze frame and a quick whip pan to the summit both happen inside the same shot.
 - A soft bloom glow, like the pyramid video's, lights the sun, fireworks, crown, lanterns and stickers.
 
-## Voiceover (local Kokoro TTS, voice `am_puck`)
+## Voiceover (local Kokoro TTS, tuned toward the ElevenLabs "Mike" voice)
+- ElevenLabs credits had run out, so the narration was made locally with Kokoro.
+- A speaker-embedding model (WeSpeaker ResNet34, ONNX) scored Kokoro voices against Mike's narration from earlier videos.
+- Best blend: Liam 0.29, Echo 0.26, Santa 0.17, Lewis 0.15, Michael 0.10, Adam 0.03.
+- Pitch was raised 2 semitones and the intonation range widened 1.35x with WORLD.
+- The blend scores 0.65 against Mike's fingerprint, up from 0.48 for `am_puck` (Mike against Mike scores about 0.97).
+- The animation, captions and sound effects were retimed to the new narration with a word-level time map.
 Want your own country? Easy! Buy an island, stick a flag in it, boom. You're king.
 Except... no. Buying an island doesn't make it a country. It's still inside someone else's country. And you still pay taxes. Damn.
 In 1970, an Australian farmer got mad about wheat rules, and declared his farm an independent nation. Australia's response? Pay your fucking taxes! Fifty years later, it shut down, owing millions.
