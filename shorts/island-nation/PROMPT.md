@@ -12,19 +12,19 @@
 - A record-scratch freeze frame and a quick whip pan to the summit both happen inside the same shot.
 - A soft bloom glow, like the pyramid video's, lights the sun, fireworks, crown, lanterns and stickers.
 
-## Voiceover (local Kokoro TTS, tuned toward the ElevenLabs "Mike" voice)
-- ElevenLabs credits had run out, so the narration was made locally with Kokoro.
-- A speaker-embedding model (WeSpeaker ResNet34, ONNX) scored Kokoro voices against Mike's narration from earlier videos.
-- Best blend: Liam 0.29, Echo 0.26, Santa 0.17, Lewis 0.15, Michael 0.10, Adam 0.03.
-- Pitch was raised 2 semitones and the intonation range widened 1.35x with WORLD.
-- The blend scores 0.65 against Mike's fingerprint, up from 0.48 for `am_puck` (Mike against Mike scores about 0.97).
-- The animation, captions and sound effects were retimed to the new narration with a word-level time map.
+## Voiceover (ElevenLabs "Mike", Flash v2.5)
+- The voice is Mike, "Animation, Explainers & Gaming", the same voice as the exams, school and homework videos. It was made with ElevenLabs `eleven_flash_v2_5`.
+- The script was trimmed to fit the remaining credits.
+- Pauses were capped at 0.2 s, or 0.34 s after a "..." beat. The audio was then sped up 1.22x, from 66 s to 46.7 s.
+- Word timings were aligned locally: the audio's silences were matched to the script by syllable count and punctuation (dynamic programming).
+- The animation, captions and sound effects were retimed to the new voiceover with a word-level time map. The video runs 47.6 s.
+
 Want your own country? Easy! Buy an island, stick a flag in it, boom. You're king.
 Except... no. Buying an island doesn't make it a country. It's still inside someone else's country. And you still pay taxes. Damn.
-In 1970, an Australian farmer got mad about wheat rules, and declared his farm an independent nation. Australia's response? Pay your fucking taxes! Fifty years later, it shut down, owing millions.
-Meanwhile, in 1967, a British guy took over an abandoned sea fort, and called it Sealand. Eleven years later, his business partner hired mercenaries, flew in by helicopter, and took his son hostage. So the family flew back in, and took it back. Holy shit.
-To be a real country, you need land, people, a government, and other countries taking you seriously. That last one? That's the hard part.
-So, your island nation. Population: you. Army: one seagull. Recognized by... nobody.
+In 1970, an Australian farmer got mad about wheat rules and declared his farm a nation. Australia's response? Pay your fucking taxes! Fifty years later, it shut down... owing millions.
+In 1967, a British guy took over an abandoned sea fort, and called it Sealand. Eleven years later, his partner hired mercenaries, flew in by helicopter, and took his son hostage. So the family flew back... and took it back. Holy shit.
+A real country needs land, people, a government, and other countries taking it seriously. That last one's the hard part.
+Your island nation: Population: you. Army: one seagull. Recognized by... nobody.
 Still sounds better than paying rent. Follow for more terrible life plans!
 
 ## Shots
