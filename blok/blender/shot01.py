@@ -15,17 +15,18 @@ AMB = float(os.environ.get('AMB', 5.5))
 # camera sees the sunset sky; the scene is lit by a soft, cool, uniform sky (no visible sun on buildings)
 world_split([(0.0, L('#05070f')), (0.499, L('#0c1020')), (0.5, L('#f39a48')), (0.515, L('#ef7a3c')),
              (0.545, L('#c8566a')), (0.585, L('#68387a')), (0.63, L('#1e2460')), (0.665, L('#0d1640')), (1.0, L('#060a2a'))],
-            L('#3e4672'), AMB, bg_strength=1.0)
+            L(os.environ.get('AMBC', '#4e4e64')), AMB, bg_strength=1.0)
 
 B = Boxes()
-WARM = ['#ffd890', '#ffc878', '#ffe2b0', '#ffb860', '#ffd890', '#ffe8c8', '#ffc878', '#9ff0ff', '#ffb0d8', '#ffd890']
-TYPES = [  # (kind, wall, frame, glass)
-    ('office', '#d6d9e0', '#a0a6b0', '#1a2234'), ('strip', '#b8a88e', '#8a7c66', '#1e2432'),
-    ('brick', '#8a3a30', '#5a241c', '#1a1e2a'), ('brick', '#5e2a36', '#3e1a22', '#1a1e2a'),
-    ('square', '#5a6274', '#3e4452', '#161c2a'), ('strip', '#343c52', '#262c3c', '#141a28'),
-    ('square', '#7a7a84', '#55555e', '#181e2a'), ('office', '#9aa2b2', '#707888', '#1a2234')]
-FM = [mat_facade('f%d' % i, k, w, f, g, WARM, lit_p=0.19, emit=3.6, cell=4.0, seed=10 + i) for i, (k, w, f, g) in enumerate(TYPES)]
-roof = mat_color('roof', '#3a3e4a', 0.9); rim = mat_color('rim', '#5a606e', 0.85); hut = mat_color('hut', '#4a505c', 0.85)
+WARM = ['#fff0d8', '#ffffff', '#ffffff', '#fff4e4', '#ffdcae', '#f0f0ff', '#f4f0ff', '#9ff0ff', '#ffc8e8', '#ffe6c0']
+TYPES = [  # (kind, wall, frame, glass)  -- palette matched to the ref's wall-colour statistics
+    ('office', '#dcdde2', '#a8acb4', '#2a3244'), ('office', '#c8cacf', '#9a9ea8', '#2a3244'),
+    ('strip', '#c4b49a', '#94866e', '#2a3040'), ('brick', '#8a3a30', '#5a241c', '#262a36'),
+    ('brick', '#6a3040', '#46202a', '#262a36'), ('square', '#6a7080', '#4e5462', '#222838'),
+    ('square', '#8a8a92', '#66666e', '#242a36'), ('strip', '#4a5266', '#363c4c', '#1e2432'),
+    ('square', '#b0a8a0', '#86807a', '#262c38'), ('brick', '#9a4434', '#62281e', '#262a36')]
+FM = [mat_facade('f%d' % i, k, w, f, g, WARM, lit_p=float(os.environ.get('LITP', 0.12)), emit=float(os.environ.get('WEMIT', 3.6)), cell=4.0, seed=10 + i) for i, (k, w, f, g) in enumerate(TYPES)]
+roof = mat_color('roof', '#4a4c54', 0.9); rim = mat_color('rim', '#5a606e', 0.85); hut = mat_color('hut', '#4a505c', 0.85)
 pool = mat_color('pool', '#3fc8ff', 0.1, emit=0.9, emit_color='#3fc8ff'); poolrim = mat_color('poolrim', '#c8ccd4', 0.6)
 ylamp = mat_color('ylamp', '#ffd060', 0.4, emit=25, emit_color='#ffc040')
 shopglass = mat_color('shop', '#ffe0b0', 0.3, emit=1.6, emit_color='#ffe0b0')
@@ -276,11 +277,11 @@ def _box(ob, y0, y1, z1):
     if ob: ob.location = (0, (y0 + y1) / 2, (z1 - 10) / 2); ob.scale = (14000, y1 - y0, z1 + 10)
 h1 = None if os.environ.get('NOH1') else haze(0.0008, L('#1e2644'), size=1, emit=0.00028, top=240); _box(h1, 150, 4450, 900)
 # neutral grey veil over the whole city (desaturates + lifts it, like the ref)
-sm = None if os.environ.get('NOSMOG') else haze(float(os.environ.get('VD', 0.0011)), L('#9498b0'), size=1, emit=float(os.environ.get('VE', 0.001)), top=float(os.environ.get('VT', 90))); _box(sm, 0, float(os.environ.get('DARK0', 1400)), 300)
+sm = None if os.environ.get('NOSMOG') else haze(float(os.environ.get('VD', 0.0011)), L('#9a9aae'), size=1, emit=float(os.environ.get('VE', 0.001)), top=float(os.environ.get('VT', 90))); _box(sm, 0, float(os.environ.get('DARK0', 1250)), 300)
 # thin grey-lavender glow band right at the far edge of the visible city
-sf = None if os.environ.get('NOSMOG') else haze(float(os.environ.get('BD', 0.003)), L('#7e86ac'), size=1, emit=float(os.environ.get('BE', 0.002)), top=float(os.environ.get('BT', 30))); _box(sf, float(os.environ.get('BAND0', 1200)), float(os.environ.get('DARK0', 1400)), 200)
+sf = None if os.environ.get('NOSMOG') else haze(float(os.environ.get('BD', 0.003)), L('#7e86ac'), size=1, emit=float(os.environ.get('BE', 0.0016)), top=float(os.environ.get('BT', 30))); _box(sf, float(os.environ.get('BAND0', 1050)), float(os.environ.get('DARK0', 1250)), 200)
 # near-black mist swallowing everything beyond (far city, land) up to the mountains
-h2 = None if os.environ.get('NOH2') else haze(float(os.environ.get('KD', 0.02)), L('#0a1240'), size=1, emit=float(os.environ.get('KE', 0.0005)), top=float(os.environ.get('KT', 160))); _box(h2, float(os.environ.get('DARK0', 1400)), 4600, 600)
+h2 = None if os.environ.get('NOH2') else haze(float(os.environ.get('KD', 0.02)), L('#0a1240'), size=1, emit=float(os.environ.get('KE', 0.0005)), top=float(os.environ.get('KT', 160))); _box(h2, float(os.environ.get('DARK0', 1250)), 4600, 600)
 
 # ---------------------------------------------------------------- CAMERA (solved from the ref: horizon 35%, shore 68%, 35 mm)
 cam_h = 200; pitch = math.radians(8.9)
