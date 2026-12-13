@@ -19,7 +19,7 @@ brickL = mat_facade('brickL', 'brick', '#5a3e2c', '#36241a', '#1a120e', WARMWIN,
 brickR = mat_facade('brickR', 'brick', '#6a4a36', '#3e2a1e', '#1a120e', WARMWIN, lit_p=0.35, emit=E('WE', 5), cell=4.0, seed=4)
 endb = mat_facade('endb', 'square', '#3a2a22', '#24180f', '#1a1210', ['#ffffff', '#ffb8a0', '#ffe8d8', '#ff9f8a'], lit_p=0.8, emit=E('WE2', 5), cell=3.0, seed=6)
 asphalt = mat_color('asph', '#2a1e16', 0.55)
-lineO = mat_color('lineO', '#ff8a3a', 0.4, emit=E('LINE', 2.2), emit_color='#ff7a2a')
+lineO = mat_color('lineO', '#ff7a2a', 0.4, emit=E('LINE', 1.1), emit_color='#ff6a1a')
 walk = mat_color('walk', '#4a3a30', 0.8); curb = mat_color('curb', '#6a5848', 0.8)
 dark = mat_color('dark', '#140c08', 0.8)
 
@@ -41,17 +41,19 @@ def side_building(x0, x1, y0, y1, h, mat):
             B.add(mat_color('ledge', '#6a5040', 0.8), min(face, face + d), yy, z - 0.3, max(face, face + d), yy + 3, z)
 EY = 40
 y = -8
-while y < EY:
-    d = R.randint(10, 16); h = 3 * R.randint(7, 12)
+while y < EY - 16:
+    d = min(R.randint(10, 16), EY - 16 - y); h = 3 * R.randint(7, 12)
     side_building(-27, -15, y, y + d, h, brickL); side_building(15, 27, y, y + d, h, brickR); y += d + 1
+# far corner buildings beyond the cross street (frame the LED wall at the edges, like the ref)
+side_building(-40, -27, EY - 10, EY, 60, brickL); side_building(27, 40, EY - 10, EY, 60, brickR)
 # end building with the LED wall (the street ends here)
 B.add(endb, -34, EY, 0, 34, EY + 12, 90)
 ledbg = mat_color('ledbg', '#120806', 0.9)
-B.add(ledbg, -26, EY - 0.4, 9, 26, EY, 52)                                                   # dark LED panel
+B.add(ledbg, -26, EY - 0.4, 9, 26, EY, 35)                                                   # dark LED panel
 lava = mat_pixel('lava', pixel_image('lava_t', noise_tile(L('#e85a08'), [L('#ff9a2a'), L('#c03c04'), L('#ffc050')], 0.5, seed=9)), rough=0.5, scale=1.0)
 lv = lava[0]; lbs = lava[3]; lnt = lava[2]
-lv.node_tree.links.new(lnt.outputs['Color'], lbs.inputs['Emission Color']); lbs.inputs['Emission Strength'].default_value = E('LAVA', 1.2)
-block_text(B, lv, TEXT, (0, EY - 1.4, E('TZ', 11.0)), cell=E('CELL', 1.1), depth=1.0)
+lv.node_tree.links.new(lnt.outputs['Color'], lbs.inputs['Emission Color']); lbs.inputs['Emission Strength'].default_value = E('LAVA', 0.55)
+block_text(B, lv, TEXT, (0, EY - 1.4, E('TZ', 14.5)), cell=E('CELL', 1.1), depth=1.0)
 # shop level of the end building: lattice grilles + neon
 grille = mat_color('grille', '#fff0e0', 0.4, emit=2.0, emit_color='#ffe0c8')
 for gx in range(-28, 28, 6):
@@ -121,14 +123,14 @@ for i in range(30):                                                             
     flame_at(R.uniform(-22, 22), EY - 1.8, R.choice((28.6, 45.2)) + R.uniform(-0.2, 0.2), R.uniform(0.7, 1.5), R.uniform(0.6, 1.2))
 for (fx, fy) in ((5.0, 3.5), (5.0, 17), (-4.5, 26)):                                        # burning cars
     flame_at(fx, fy, 2.0, 2.4, 2.2)
-ember = mat_color('ember', '#ffa050', 0.3, emit=30, emit_color='#ff8a30')
-for i in range(260):
-    ex, ey, ez = R.uniform(-14, 14), R.uniform(0, EY - 2), R.uniform(2, 45); s = R.uniform(0.08, 0.22)
+ember = mat_color('ember', '#ffa050', 0.3, emit=18, emit_color='#ff8a30')
+for i in range(140):
+    ex, ey, ez = R.uniform(-14, 14), R.uniform(0, EY - 2), R.uniform(2, 45); s = R.uniform(0.05, 0.12)
     B.add(ember, ex - s, ey - s, ez - s, ex + s, ey + s, ez + s)
 # fire light (warm point lights along the facades) + glow from the LED wall
 for side in (-1, 1):
-    for y in range(2, EY, 10): point((side * 13.5, y, 8 + (y % 3) * 6), E('FL', 700), L('#ff7a30'), 2.0)
-area((0, EY - 6, 30), (90, 0, 0), E('LEDL', 3000), 40, L('#ff6a20'))
+    for y in range(2, EY - 14, 10): point((side * 13.5, y, 8 + (y % 3) * 6), E('FL', 450), L('#ff7a30'), 2.0)
+area((0, EY - 6, 30), (90, 0, 0), E('LEDL', 1200), 40, L('#ff6a20'))
 B.build()
 
 # ---------------------------------------------------------------- HERO: Blok walking at the camera (centre lane, ~5 blocks away)
@@ -136,11 +138,11 @@ add_blok(os.environ.get('POSE', 'neutral'), (0.0, -0.6, 0.0), rot_z_deg=0, heigh
 spot_light((0, -8, 6), (0, -0.6, 1.0), E('KEY', 300), 40, 0.6, L('#ffb070'), 0.8)
 
 # ---------------------------------------------------------------- ATMOSPHERE: warm smoke haze
-hz = None if E('HD', 0.006) == 0 else haze(E('HD', 0.006), L('#ff9050'), size=1, emit=E('HE', 0.0008), top=60)
+hz = None if E('HD', 0.003) == 0 else haze(E('HD', 0.003), L('#ff9050'), size=1, emit=E('HE', 0.0004), top=60)
 (hz and setattr(hz, 'location', (0, 25, 30))); (hz and setattr(hz, 'scale', (60, 70, 70)))
 
 # ---------------------------------------------------------------- CAMERA (street level, 24 mm, tilted up ~8°)
 pitch = math.radians(E('PITCH', 8.3))
 camera(CAM, (0, CAM[1] + 100 * math.cos(pitch), CAM[2] + 100 * math.sin(pitch)), lens=E('LENS', 24), fstop=E('FSTOP', 4.0), focus=E('FOCUS', 5.4))
-bloom(E('BLOOM', 0.5), 0.9, 0.7)
+bloom(E('BLOOM', 0.3), 1.0, 0.6)
 render(OUT) if not os.environ.get('NORENDER') else None

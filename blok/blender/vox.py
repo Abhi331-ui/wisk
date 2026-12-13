@@ -398,7 +398,8 @@ def add_blok(pose, loc, rot_z_deg=0.0, height=2.0, hair_radius=None):
             if o is None or o.type == 'CAMERA' or o.type == 'LIGHT': continue
             bpy.context.scene.collection.objects.link(o)
             if o.name.startswith('BLOK_ROOT'): root = o
-        root.location = loc; root.rotation_euler = (0, 0, math.radians(rot_z_deg)); root.scale = (height, height, height)
+        s0 = root.scale[0]                                                # prepared at height 1.0
+        root.location = loc; root.rotation_euler = (0, 0, math.radians(rot_z_deg)); root.scale = (s0 * height,) * 3
         return root
     path = _os.path.join(_os.path.dirname(__file__), 'assets', 'blok_%s.glb' % pose)
     before = set(bpy.data.objects)
