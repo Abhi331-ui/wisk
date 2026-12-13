@@ -34,10 +34,29 @@ asphalt = mat_color('asphalt', '#23262e', 0.85)
 bulb = mat_color('bulb', '#fff4e0', 0.3, emit=9, emit_color='#fff4e0')
 post = mat_color('post', '#22252c', 0.6)
 
-# ---------------------------------------------------------------- CITY
+# ---------------------------------------------------------------- CITY (detailed near the camera, simpler far away)
 B.add(asphalt, -3000, 22, -1, 3000, 9000, 0)
+side = mat_color('sidewalk', '#5a606c', 0.85); lane = mat_color('lane', '#c8ccd4', 0.6)
+gf = mat_color('groundfloor', '#2a2d34', 0.8)
+AWN = [mat_color('awn%d' % i, c, 0.7) for i, c in enumerate(['#b03030', '#2f7a4a', '#2f4f9a', '#c89030', '#7a3a8a'])]
+balc = mat_color('balc', '#8a8e98', 0.8); railm = mat_color('railm', '#2a2c32', 0.5, 0.4)
+acm = mat_color('ac', '#9a9ea8', 0.7); tankm = mat_color('tank', '#6a4a32', 0.8); green = mat_color('garden', '#3a6a30', 0.9)
+antm = mat_color('ant', '#1a1c20', 0.5, 0.5); redtip = mat_color('redtip', '#ff2020', 0.3, emit=20, emit_color='#ff2020')
+CARM = [mat_color('carm%d' % i, c, 0.35, 0.3) for i, c in enumerate(['#3050b0', '#c03030', '#e0b030', '#d8d8dc', '#202228', '#4a8a5a'])]
+headl = mat_color('headl', '#fff6e0', 0.3, emit=20, emit_color='#fff6e0'); taill = mat_color('taill', '#ff3020', 0.3, emit=15, emit_color='#ff3020')
 for bx in range(-1700, 1700, 110):
     for by in range(26, 2300, 100):
+        near = by < 750 and abs(bx) < 900
+        # sidewalks around the block + lane markings + cars on the street in front (-Y side)
+        B.add(side, bx - 1.5, by - 1.5, 0, bx + 104.5, by + 95.5, 0.25)
+        if near:
+            for lx in range(bx, bx + 110, 9): B.add(lane, lx, by - 4.2, 0.02, lx + 4, by - 3.8, 0.06)
+            for _ in range(R.randint(0, 3)):
+                cx = bx + R.uniform(0, 100); cy = by - R.choice((6.5, 2.5)); cm = R.choice(CARM)
+                B.add(cm, cx, cy - 1.4, 0.3, cx + 4.6, cy + 1.4, 1.6); B.add(cm, cx + 1.2, cy - 1.2, 1.6, cx + 3.6, cy + 1.2, 2.4)
+                B.add(headl if cy < by - 4 else taill, cx - 0.2, cy - 1, 0.7, cx, cy + 1, 1.2)
+            for ly in range(by, by + 95, 24):                                           # lamps on the cross street
+                B.add(post, bx + 106, ly, 0, bx + 106.4, ly + 0.4, 5.5); B.add(bulb, bx + 105.7, ly - 0.3, 5.5, bx + 106.7, ly + 0.7, 6.2)
         x = bx
         while x < bx + 103 - 11:
             w = min(4 * R.randint(7, 13), bx + 103 - x)
@@ -46,32 +65,65 @@ for bx in range(-1700, 1700, 110):
                 d = min(4 * R.randint(7, 12), by + 94 - y)
                 floors = R.randint(3, 10) + (R.randint(3, 8) if R.random() < 0.08 else 0)
                 h = 4 * floors
-                m = R.choice(FM)
+                ti = R.randrange(len(FM)); m = FM[ti]; kind = TYPES[ti][0]
                 B.add(m, x, y, 0, x + w, y + d, h)
+                top = h
+                if near and floors >= 6 and R.random() < 0.18:                          # setback upper block
+                    sh = 4 * R.randint(2, 5); B.add(m, x + 4, y + 4, h, x + w - 4, y + d - 4, h + sh)
+                    B.add(roof, x + 4.6, y + 4.6, h + sh, x + w - 4.6, y + d - 4.6, h + sh + 0.3)
+                    top = h + sh
                 B.add(roof, x + 0.6, y + 0.6, h, x + w - 0.6, y + d - 0.6, h + 0.3)
                 for a0, b0, a1, b1 in ((x, y, x + w, y + 0.6), (x, y + d - 0.6, x + w, y + d), (x, y, x + 0.6, y + d), (x + w - 0.6, y, x + w, y + d)):
                     B.add(rim, a0, b0, h, a1, b1, h + 1.2)
                 r = R.random()
-                if r < 0.05 and w > 12 and d > 12:                                     # rooftop pool
+                if r < 0.05 and w > 16 and d > 16:                                       # rooftop pool
                     B.add(poolrim, x + 3, y + 3, h + 0.3, x + w - 3, y + d - 3, h + 0.6)
                     B.add(pool, x + 4, y + 4, h + 0.3, x + w - 4, y + d - 4, h + 0.7)
-                elif r < 0.40:                                                           # rooftop hut + lamp
+                elif r < 0.12 and w > 12:                                                 # rooftop garden
+                    B.add(green, x + 2, y + 2, h + 0.3, x + w - 2, y + d / 2, h + 0.9)
+                    for _ in range(3): gx, gy = x + R.uniform(3, w - 4), y + R.uniform(3, d / 2 - 2); B.add(green, gx, gy, h + 0.9, gx + 2, gy + 2, h + 2.6)
+                elif r < 0.45:                                                            # rooftop hut + lamp
                     hx, hy = x + R.uniform(2, w - 8), y + R.uniform(2, d - 8)
                     B.add(hut, hx, hy, h + 0.3, hx + 5, hy + 5, h + 3.5)
                     if R.random() < 0.5: B.add(ylamp, hx + 2, hy - 0.3, h + 2.2, hx + 3, hy, h + 3)
-                if y == by and R.random() < 0.55:                                        # shopfront facing the street (-Y)
-                    B.add(shopglass, x + 1, y - 0.3, 0.3, x + w - 1, y, 2.4)
+                if near:
+                    for _ in range(R.randint(1, 4)):                                       # AC units
+                        ax, ay = x + R.uniform(2, w - 4), y + R.uniform(2, d - 4)
+                        if top == h: B.add(acm, ax, ay, h + 0.3, ax + 2, ay + 1.6, h + 1.5)
+                    if R.random() < 0.15 and top == h:                                     # water tank on legs
+                        tx_, ty_ = x + R.uniform(3, w - 7), y + R.uniform(3, d - 7)
+                        for lx_, ly_ in ((0, 0), (3, 0), (0, 3), (3, 3)): B.add(antm, tx_ + lx_, ty_ + ly_, h + 0.3, tx_ + lx_ + 0.4, ty_ + ly_ + 0.4, h + 2.5)
+                        B.add(tankm, tx_ - 0.3, ty_ - 0.3, h + 2.5, tx_ + 3.7, ty_ + 3.7, h + 6.5)
+                    if R.random() < 0.10:                                                  # antenna with red tip
+                        ax, ay = x + w / 2, y + d / 2
+                        B.add(antm, ax, ay, top + 0.3, ax + 0.3, ay + 0.3, top + 10); B.add(redtip, ax - 0.2, ay - 0.2, top + 10, ax + 0.5, ay + 0.5, top + 10.6)
+                    if kind in ('square', 'brick') and R.random() < 0.6:                    # balconies on the street face
+                        for f in range(1, floors):
+                            for bx0 in range(int(x) + 2, int(x + w) - 4, 8):
+                                B.add(balc, bx0, y - 1.3, 4 * f - 0.25, bx0 + 4, y, 4 * f + 0.05)
+                                B.add(railm, bx0, y - 1.35, 4 * f + 0.05, bx0 + 4, y - 1.15, 4 * f + 1.1)
+                if y == by:                                                                 # ground floor facing the street (-Y)
+                    if near: B.add(gf, x, y - 0.25, 0, x + w, y, 3.4)
                     if R.random() < 0.6:
-                        nx0 = x + R.uniform(1, max(1.5, w / 2)); B.add(R.choice(NEON), nx0, y - 0.5, 2.5, min(x + w - 1, nx0 + R.uniform(4, 12)), y - 0.2, 3.0)
+                        B.add(shopglass, x + 1, y - 0.35, 0.3, x + w - 1, y - 0.2, 2.6)
+                        if near and R.random() < 0.5:                                        # awning
+                            B.add(R.choice(AWN), x + 1, y - 2.2, 2.7, x + w - 1, y - 0.2, 3.1)
+                        if R.random() < 0.6:
+                            nx0 = x + R.uniform(1, max(1.5, w / 2)); B.add(R.choice(NEON), nx0, y - 0.5, 3.2, min(x + w - 1, nx0 + R.uniform(4, 12)), y - 0.25, 3.7)
                 y += d
             x += w
 
-# ---------------------------------------------------------------- PROMENADE (wide, grey, row of white lamps)
+# ---------------------------------------------------------------- PROMENADE (wide, grey, lamps, trees, railing)
 prom = mat_color('prom', '#8a90a0', 0.85); wall = mat_color('pwall', '#565c68', 0.85)
+leaf = mat_color('leaf', '#2e5a34', 0.9); trunk = mat_color('trunk', '#4a3424', 0.9)
 B.add(prom, -3000, 0, 0, 3000, 22, 1.5)
 B.add(wall, -3000, 0, 1.5, 3000, 1.0, 2.4)
+B.add(railm, -3000, 0.2, 3.4, 3000, 0.6, 3.7)
 for x in range(-1400, 1400, 18):
     B.add(post, x, 2, 1.5, x + 0.5, 2.5, 5); B.add(bulb, x - 0.25, 1.75, 5, x + 0.75, 2.75, 6)
+    tx_ = x + 9
+    B.add(trunk, tx_, 12, 1.5, tx_ + 0.6, 12.6, 4); B.add(leaf, tx_ - 1.6, 10.7, 4, tx_ + 2.2, 13.9, 7); B.add(leaf, tx_ - 0.8, 11.5, 7, tx_ + 1.4, 13.1, 8.4)
+    if x % 54 == 0: B.add(balc, x + 4, 16, 1.5, x + 8, 17, 2.4)                                # benches
 
 # ---------------------------------------------------------------- PIERS + CENTRAL DOCK
 pier = mat_color('pier', '#4a505e', 0.8)
@@ -79,6 +131,12 @@ for px in range(-900, 900, 62):
     if -70 < px < 70 or 90 < px < 180: continue
     B.add(pier, px, -85, 0, px + 8, 0, 2.2)
     B.add(bulb, px + 3.5, -84.5, 2.2, px + 4.5, -83.5, 3)
+    for py in range(-80, -4, 12):
+        for sx in (-0.6, 8.0): B.add(post, px + sx, py, 0, px + sx + 0.6, py + 0.6, 3.0)       # mooring posts
+    if R.random() < 0.45:                                                                     # moored boat beside the pier
+        mx = px + 10; my = R.uniform(-75, -30)
+        B.add(mat_color('mb%d' % px, R.choice(['#d8dae0', '#6e768a', '#b8442a']), 0.6), mx, my, 0, mx + 4, my + 14, 2.0)
+        B.add(mat_color('mbc%d' % px, '#2a2e38', 0.6), mx + 0.8, my + 4, 2.0, mx + 3.2, my + 8, 3.4)
 dockm = mat_color('dock', '#4a505e', 0.8); bar = mat_color('bar', '#ffe2b0', 0.3, emit=5, emit_color='#ffe2b0')
 B.add(dockm, -52, -62, 0, 52, 0, 3.0)
 B.add(bar, -40, -58, 3.0, 40, -56.5, 3.8)
@@ -96,8 +154,8 @@ def ridge(mat, y0, seed, hbase, amp, wid, n, col, step, x0=-7000, x1=7000):
         h = max(step, step * round(h / step))
         B.add(mat, x, y0, -5, x + col, y0 + 80, h)
         x += col
-ridge(m_back, 5400, 3, 90, (80, 250), (120, 360), 34, 52, 30)
-ridge(m_front, 4400, 5, 70, (60, 220), (110, 320), 38, 46, 28)
+ridge(m_back, 5400, 3, 190, (40, 170), (250, 600), 26, 60, 30)
+ridge(m_front, 4400, 5, 120, (60, 230), (90, 300), 44, 40, 26)
 B.add(mat_color('land', '#04060c', 1.0), -7000, 2300, -1, 7000, 4400, 34)
 
 # ---------------------------------------------------------------- BRIDGE (big grey tower, beaded cables with bulbs, dark deck)
@@ -117,17 +175,24 @@ for i in range(N):
     for sx in (-11, 9.5): B.add(rail, xa + sx, yb, 21, xa + sx + 1.5, ya, 22.5)
 bead = mat_color('bead', '#15171c', 0.5, 0.4)
 def bridge_xy(t): return TX + (EX - TX) * t, TY - 14 + (EY - TY + 14) * t
-for side in (-10.5, -6.5, 6.5, 10.5):
+for side in (-11.5, 11.5):
     bulbs = abs(side) > 8
     s = 0.0
     while s <= 1.0:
         x, y = bridge_xy(s); z = 23 + 69 * (1 - s) ** 2.2
-        B.add(bead, x + side - 1.6, y - 1.6, z - 1.6, x + side + 1.6, y + 1.6, z + 1.6)
+        B.add(bead, x + side - 2.2, y - 2.2, z - 2.2, x + side + 2.2, y + 2.2, z + 2.2)
         s += 0.009
+    for k in range(0, 38):                                                                # truss: diagonals cable(k) -> deck(k+1)
+        s0, s1 = k / 38, (k + 1) / 38
+        (xa, ya), (xb, yb) = bridge_xy(s0), bridge_xy(s1)
+        za = 23 + 69 * (1 - s0) ** 2.2
+        for q in range(1, 9):
+            f = q / 9; zz = za + (22.5 - za) * f
+            if zz > 22.5: B.add(bead, xa + (xb - xa) * f + side - 0.9, ya + (yb - ya) * f - 0.9, zz - 0.9, xa + (xb - xa) * f + side + 0.9, ya + (yb - ya) * f + 0.9, zz + 0.9)
     for k in range(1, 19 if bulbs else 1):
         s = k / 19; x, y = bridge_xy(s); z = 23 + 69 * (1 - s) ** 2.2
         B.add(bulb, x + side - 0.7, y - 0.7, z + 1.2, x + side + 0.7, y + 0.7, z + 2.6)
-        B.add(bead, x + side - 0.5, y - 0.5, 22.5, x + side + 0.5, y + 0.5, z - 0.8)          # hanger
+        B.add(bead, x + side - 0.9, y - 0.9, 22.5, x + side + 0.9, y + 0.9, z - 0.8)          # hanger
 CARC = ['#3050b0', '#c03030', '#e0b030', '#d8d8dc', '#3050b0', '#c03030']
 headl = mat_color('headl', '#fff6e0', 0.3, emit=20, emit_color='#fff6e0'); taill = mat_color('taill', '#ff3020', 0.3, emit=15, emit_color='#ff3020')
 for i in range(14):
@@ -152,6 +217,9 @@ def ferry(cx, cy, k=1.3):    # heading left (-x); k = scale
     Bk(topg, cx - 18, cy - 6.5, 4.0, cx + 16, cy + 6.5, 7.0)
     for sy in (-6.6, 6.4): Bk(warm, cx - 16, cy + sy, 5.8, cx + 14, cy + sy + 0.2, 6.3)
     Bk(dark, cx - 4, cy - 4, 6.2, cx + 4, cy + 4, 7.05)                              # dark notch
+    for wx in range(-16, 14, 3):                                                         # cabin window rows (both sides)
+        for sy in (-6.62, 6.42): Bk(warm, cx + wx, cy + sy, 4.6, cx + wx + 1.8, cy + sy + 0.2, 5.4)
+    for sy in (-8.0, 7.8): Bk(railm, cx - 24, cy + sy, 4.0, cx + 24, cy + sy + 0.2, 5.0)
     for lx in (-12, 9):
         Bk(white, lx + cx - 2.2, cy - 2.2, 7.0, lx + cx + 2.2, cy + 2.2, 7.4)
         Bk(lampw, lx + cx - 1.2, cy - 1.2, 7.4, lx + cx + 1.2, cy + 1.2, 7.9)
@@ -199,8 +267,8 @@ bpy.ops.mesh.primitive_plane_add(size=6000, location=(0, -3000, 0.5))
 bpy.context.active_object.data.materials.append(mat_water('water', '#0e1a3a', rough=0.16, ripple=0.18, scale=0.05))
 
 # ---------------------------------------------------------------- ATMOSPHERE: blue distance haze + mist band under the mountains
-h1 = haze(0.0008, L('#2a3456'), size=1, emit=0.0005, top=240); h1.location = (0, 2300, 450); h1.scale = (14000, 4300, 920)
-h2 = haze(0.005, L('#06080f'), size=1, emit=0.0001, top=80);  h2.location = (0, 3400, 200); h2.scale = (14000, 2200, 420)
+h1 = haze(0.0008, L('#1e2644'), size=1, emit=0.00028, top=240); h1.location = (0, 2300, 450); h1.scale = (14000, 4300, 920)
+h2 = haze(0.006, L('#000000'), size=1, emit=0.0, top=60);  h2.location = (0, 3400, 200); h2.scale = (14000, 2200, 420)
 
 # ---------------------------------------------------------------- CAMERA (solved from the ref: horizon 35%, shore 68%, 35 mm)
 cam_h = 200; pitch = math.radians(8.9)
