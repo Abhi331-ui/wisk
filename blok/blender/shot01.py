@@ -101,9 +101,9 @@ for bx0 in range(-1700, 1700, 110):
                         B.add(antm, ax, ay, top + 0.3, ax + 0.3, ay + 0.3, top + 10); B.add(redtip, ax - 0.2, ay - 0.2, top + 10, ax + 0.5, ay + 0.5, top + 10.6)
                     if kind in ('square', 'brick') and R.random() < 0.6:                    # balconies on the street face
                         for f in range(1, floors):
-                            for bx0 in range(int(x) + 2, int(x + w) - 4, 8):
-                                B.add(balc, bx0, y - 1.3, 4 * f - 0.25, bx0 + 4, y, 4 * f + 0.05)
-                                B.add(railm, bx0, y - 1.35, 4 * f + 0.05, bx0 + 4, y - 1.15, 4 * f + 1.1)
+                            for bq in range(int(x) + 2, int(x + w) - 4, 8):
+                                B.add(balc, bq, y - 1.3, 4 * f - 0.25, bq + 4, y, 4 * f + 0.05)
+                                B.add(railm, bq, y - 1.35, 4 * f + 0.05, bq + 4, y - 1.15, 4 * f + 1.1)
                 if y == by:                                                                 # ground floor facing the street (-Y)
                     if near: B.add(gf, x, y - 0.25, 0, x + w, y, 3.4)
                     if R.random() < 0.6:
@@ -271,11 +271,16 @@ bpy.ops.mesh.primitive_plane_add(size=6000, location=(0, -3000, 0.5))
 bpy.context.active_object.data.materials.append(mat_water('water', '#0e1a3a', rough=0.16, ripple=0.18, scale=0.05))
 
 # ---------------------------------------------------------------- ATMOSPHERE: blue distance haze + mist band under the mountains
-h1 = haze(0.0008, L('#1e2644'), size=1, emit=0.00028, top=240); h1.location = (0, 2300, 450); h1.scale = (14000, 4300, 920)
-h2 = haze(0.006, L('#000000'), size=1, emit=0.0, top=60);  h2.location = (0, 3400, 200); h2.scale = (14000, 2200, 420)
+h1 = None if os.environ.get('NOH1') else haze(0.0008, L('#1e2644'), size=1, emit=0.00028, top=240)
+sm = None if os.environ.get('NOSMOG') else haze(0.0016, L('#9aa6c8'), size=1, emit=0.0011, top=70)
+if sm: sm.location = (0, 1150, 300); sm.scale = (14000, 2300, 620)
+sf = None if os.environ.get('NOSMOG') else haze(0.0019, L('#8a96bc'), size=1, emit=0.0021, top=150)
+if sf: sf.location = (0, 1650, 300); sf.scale = (14000, 1300, 620); (h1 and setattr(h1,'location',(0, 2300, 450))); (h1 and setattr(h1,'scale',(14000, 4300, 920)))
+h2 = None if os.environ.get('NOH2') else haze(0.006, L('#000000'), size=1, emit=0.0, top=60);  (h2 and setattr(h2,'location',(0, 3400, 200))); (h2 and setattr(h2,'scale',(14000, 2200, 420)))
 
 # ---------------------------------------------------------------- CAMERA (solved from the ref: horizon 35%, shore 68%, 35 mm)
 cam_h = 200; pitch = math.radians(8.9)
 camera((0, -568, cam_h), (0, -568 + 1000 * math.cos(pitch), cam_h - 1000 * math.sin(pitch)), lens=35)
+if os.environ.get('TOP'): camera((float(os.environ.get('TX',-300)), float(os.environ.get('TY',700)), float(os.environ.get('TZ',2600))), (float(os.environ.get('TX',-300)), float(os.environ.get('TY',700))+0.1, 0), lens=float(os.environ.get('TL',14)))
 bloom(float(os.environ.get('BLOOM', 0.4)), 0.9, 0.6)
-render(OUT)
+render(OUT) if not os.environ.get('NORENDER') else None
