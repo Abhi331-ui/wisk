@@ -1,10 +1,11 @@
 <!DOCTYPE html>
 <html><head><meta charset="utf-8">
 <style>html,body{margin:0;background:transparent;overflow:hidden}</style>
-<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js"}}</script>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
 </head><body>
 <script type="module">
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 const SIZE = 1024;
 const C = {
@@ -98,6 +99,41 @@ const chestTex = pixTex(16,18,(p)=>{
   p(3,13,10,1,C.hoodD);                       // pocket line
 });
 
+
+// ---------- Roblox-style smooth vector faces (512px decal) ----------
+const INK = '#111111';
+function smoothFace(name){
+  const S = 512, cv = document.createElement('canvas'); cv.width = cv.height = S;
+  const g = cv.getContext('2d'); g.lineCap = 'round'; g.lineJoin = 'round'; g.fillStyle = INK; g.strokeStyle = INK;
+  const oval = (x,y,rx,ry) => { g.beginPath(); g.ellipse(x,y,rx,ry,0,0,Math.PI*2); g.fill(); };
+  const glint = (x,y,r) => { g.fillStyle='#fff'; g.beginPath(); g.arc(x,y,r,0,Math.PI*2); g.fill(); g.fillStyle=INK; };
+  const line = (pts,w) => { g.lineWidth = w; g.beginPath(); g.moveTo(...pts[0]); for(const p of pts.slice(1)) g.lineTo(...p); g.stroke(); };
+  const curve = (x0,y0,cx,cy,x1,y1,w) => { g.lineWidth = w; g.beginPath(); g.moveTo(x0,y0); g.quadraticCurveTo(cx,cy,x1,y1); g.stroke(); };
+  const L = 190, R = 322, EY = 230;
+  ({
+    neutral(){ oval(L,EY,26,40); oval(R,EY,26,40); glint(L-8,EY-16,8); glint(R-8,EY-16,8);
+      curve(180,330,256,392,332,330,16); },
+    shocked(){ oval(L,EY,36,52); oval(R,EY,36,52); glint(L-10,EY-20,11); glint(R-10,EY-20,11);
+      curve(150,150,L,118,230,150,14); curve(282,150,R,118,362,150,14);
+      oval(256,360,34,44); g.fillStyle='#e0566a'; g.beginPath(); g.ellipse(256,384,20,12,0,0,Math.PI*2); g.fill(); g.fillStyle=INK; },
+    laughing(){ curve(160,245,L,195,220,245,18); curve(292,245,R,195,352,245,18);
+      g.beginPath(); g.moveTo(160,305); g.quadraticCurveTo(256,300,352,305); g.quadraticCurveTo(340,430,256,432); g.quadraticCurveTo(172,430,160,305); g.fill();
+      g.fillStyle='#fff'; g.fillRect(186,306,140,22);
+      g.fillStyle='#e0566a'; g.beginPath(); g.ellipse(256,404,48,22,0,0,Math.PI*2); g.fill();
+      g.fillStyle='rgba(240,110,120,.45)'; oval(118,300,30,16); g.fillStyle='rgba(240,110,120,.45)'; oval(394,300,30,16); g.fillStyle=INK; },
+    serious(){ oval(L,EY+8,24,30); oval(R,EY+8,24,30); glint(L-7,EY-4,7); glint(R-7,EY-4,7);
+      line([[145,170],[232,192]],16); line([[367,170],[280,192]],16);
+      line([[200,355],[312,355]],16); },
+    curious(){ oval(L+8,EY,24,38); oval(R+8,EY,24,38); glint(L,EY-15,8); glint(R,EY-15,8);
+      curve(150,160,L,130,228,165,14); line([[286,178],[360,178]],14);
+      oval(268,352,16,18); },
+    facepalm(){ curve(160,235,L,262,220,235,16); curve(292,235,R,262,352,235,16);
+      curve(180,370,256,325,332,370,16); }
+  })[name]();
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+const plastic = (c) => new THREE.MeshStandardMaterial({color:c, roughness:0.45, metalness:0});
+
 // ---------- build character ----------
 const box = (w,h,d,m) => { const me = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), m); me.castShadow = true; me.receiveShadow = true; return me; };
 const at = (m,x,y,z) => { m.position.set(x,y,z); return m; };
@@ -125,8 +161,16 @@ function buildBlok(expr){
 
   // head
   const neck = new THREE.Group(); neck.position.y = 9; torso.add(neck);
-  const headMats = [texMat(sideHeadTex),texMat(sideHeadTex),texMat(topHeadTex),texMat(bottomHeadTex),texMat(faceTex(expr)),texMat(backHeadTex)];
-  const head = outline(box(10,10,10,headMats)); head.position.y = 5.2; neck.add(head);
+  const head = new THREE.Group(); head.position.y = 5.2; neck.add(head);
+  const skull = new THREE.Mesh(new RoundedBoxGeometry(10,10,10,6,2.2), plastic(C.skin)); skull.castShadow = true; head.add(skull);
+  const decal = new THREE.Mesh(new THREE.PlaneGeometry(9.6,9.6), new THREE.MeshStandardMaterial({map:smoothFace(expr), transparent:true, roughness:0.45, polygonOffset:true, polygonOffsetFactor:-2}));
+  decal.position.set(0,-1.0,5.01); head.add(decal);
+  // hair piece (separate accessory, Roblox-style)
+  const hairM = plastic(C.hair);
+  const cap = new THREE.Mesh(new RoundedBoxGeometry(10.8,3.6,10.8,5,1.6), hairM); cap.position.set(0,4.1,-0.1); cap.castShadow = true; head.add(cap);
+  const back = new THREE.Mesh(new RoundedBoxGeometry(10.8,6.5,3,5,1.2), hairM); back.position.set(0,1.4,-4.2); head.add(back);
+  const swoop = new THREE.Mesh(new RoundedBoxGeometry(6.4,2.4,2.2,4,0.9), hairM); swoop.position.set(-1.6,2.6,4.6); swoop.rotation.z = -0.18; head.add(swoop);
+  for(const sx of [-1,1]){ const side = new THREE.Mesh(new RoundedBoxGeometry(1.6,4.5,6,4,0.7), hairM); side.position.set(sx*5.0,1.8,-1.2); head.add(side); }
 
   // arms: shoulder -> upper(4.5) -> elbow -> forearm sleeve(3) + hand(1.6)
   const arms = {};
