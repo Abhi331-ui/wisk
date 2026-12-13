@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:Anton;src:url(../node_modules/@fontsource/anton/files/anton-latin-400-normal.woff2)}
+@font-face{font-family:Deva;font-weight:700;src:url(../node_modules/@fontsource/noto-sans-devanagari/files/noto-sans-devanagari-devanagari-700-normal.woff2)}
+*{box-sizing:border-box;margin:0}
+body{background:#0d0f14;color:#fff;font-family:Arial,Deva,sans-serif;width:1800px;padding:40px}
+h1{font-family:Anton;font-size:64px;letter-spacing:1px}
+h1 span{color:#ffd400}
+.sub{color:#8b93a7;font-size:20px;margin:6px 0 30px}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:28px 24px}
+.cell{display:flex;flex-direction:column;gap:8px}
+.frame{position:relative;width:100%;aspect-ratio:9/16;border-radius:18px;overflow:hidden;background:radial-gradient(circle at 50% 80%,#1c2333,#0a0c11 70%);border:2px solid #262c3a}
+.top{position:absolute;inset:0 0 35% 0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;padding:16px;text-align:center}
+.blok{position:absolute;left:50%;bottom:-4%;width:66%;transform:translateX(-50%)}
+.cap{position:absolute;left:0;right:0;top:61%;text-align:center;font-family:Anton;font-size:30px;line-height:1;text-shadow:0 3px 0 #000,0 0 10px #000;z-index:3}
+.cap b{color:#ffd400;font-weight:400}
+.num{position:absolute;top:10px;left:10px;background:#ffd400;color:#000;font-family:Anton;font-size:22px;padding:2px 10px;border-radius:8px;z-index:4}
+.t{position:absolute;top:12px;right:12px;color:#9aa3b8;font-size:14px;z-index:4}
+.real{border:3px dashed #2de2ff;border-radius:12px;color:#2de2ff;font-size:15px;font-weight:700;padding:14px;width:92%;background:rgba(45,226,255,.06)}
+.real small{display:block;color:#9ce9ff;font-weight:400;margin-top:6px;font-size:13px}
+.big{font-family:Anton;font-size:46px;line-height:1}
+.y{color:#ffd400}.r{color:#ff4d5e}.g{color:#3ddc84}
+.tag{background:#ffd400;color:#000;font-family:Anton;padding:4px 12px;border-radius:8px;font-size:30px;transform:rotate(-8deg)}
+.notes{font-size:13px;line-height:1.35;color:#c9cfdb}
+.notes .en{color:#fff}.notes .hi{color:#ffd9a0;font-family:Deva,Arial}
+.notes .fx{color:#7f8aa3}
+.pizza{width:130px;height:130px;border-radius:50%;background:radial-gradient(circle,#f2b33d 0 58%,#c8741f 60% 70%,#a3561a 72%);position:relative}
+.pizza i{position:absolute;width:24px;height:24px;border-radius:50%;background:#b8322a}
+</style></head><body>
+<h1>BLOK READS THE NEWS — <span>THE $500 MILLION PIZZA</span></h1>
+<div class="sub">Storyboard v1 · 9:16 Short · ~55s (EN) / ~60s (HI) · Dashed cyan boxes = REAL screenshot / photo goes here · same visuals for both languages</div>
+<div class="grid" id="g"></div>
+<script>
+const P = n => `../poses/${n}.png`;
+const pizza = `<div class="pizza"><i style="left:30px;top:28px"></i><i style="left:74px;top:40px"></i><i style="left:44px;top:78px"></i><i style="left:86px;top:84px"></i></div>`;
+const F = [
+ ['0:00','5_curious', `${pizza}<div class="tag">$500</div>`, 'Would you pay <b>$500?</b>',
+  'Imagine I hand you a pizza… costs 500 dollars. You wouldn\'t take it, right?', 'सोचो… इसका प्राइस 500 डॉलर है… लोगे? नहीं ना?', 'pop + ka-ching'],
+ ['0:04','2_shocked', `${pizza}<div class="tag" style="font-size:24px">$500,000,000</div><div style="color:#3ddc84;font-weight:700">TRUE STORY ✔</div>`, '<b>$500 MILLION</b>',
+  'Not 500 dollars… 500 MILLION. True story.', '500 डॉलर नहीं… 500 मिलियन डॉलर! सच्ची घटना।', 'glitch + boom, zeros fly in'],
+ ['0:09','1_neutral', `<div class="big">FLORIDA<br><span class="y">MAY 2010</span></div><div style="color:#9aa3b8">map zoom → date stamp</div>`, '<b>MAY 2010</b>',
+  'A programmer, Laszlo Hanyecz, posts on a forum…', 'फ्लोरिडा में एक प्रोग्रामर, लास्लो हान्येत्स…', 'whoosh + map zoom'],
+ ['0:13','5_curious', `<div class="real">REAL SCREENSHOT<small>bitcointalk.org — "Pizza for bitcoins?" (May 2010). Highlight "10,000 bitcoins… 2 large pizzas"</small></div>`, '<b>10,000</b> BITCOIN',
+  '"I\'ll pay 10,000 Bitcoin for two large pizzas."', '"दो पिज़्ज़ा के बदले 10,000 बिटकॉइन दूँगा।"', 'highlighter squeak'],
+ ['0:17','3_laughing', `<div class="big">10,000 BTC<br>= <span class="g">$41</span></div>`, 'Only <b>$41</b>',
+  'Back then Bitcoin was worth almost nothing.', 'उस टाइम बिटकॉइन की कोई वैल्यू नहीं थी।', 'cheap "boing"'],
+ ['0:21','1_neutral', `<div style="font-size:60px">🛵</div><div class="big" style="font-size:30px">19-YEAR-OLD<br>ACCEPTS</div>`, 'Deal <b>ACCEPTED</b>',
+  'A 19-year-old orders two pizzas to his house… takes the Bitcoin.', '19 साल का लड़का पिज़्ज़ा भिजवाता है… बिटकॉइन ले लेता है।', 'doorbell'],
+ ['0:26','1_neutral', `<div class="real" style="transform:rotate(-4deg)">REAL PHOTO<small>Laszlo's own pizza photos (from the forum thread) — Polaroid frame</small></div>`, 'Deal <b>DONE</b>',
+  'Laszlo posts photos. Everyone\'s happy.', 'लास्लो फोटो डालता है। डील डन।', 'camera shutter'],
+ ['0:29','2_shocked', `<div class="real">REAL CHART<small>Bitcoin all-time price chart — line draws 2010 → today, camera follows up</small></div>`, 'UP. UP. <b>UP!</b>',
+  'Then Bitcoin went up. And up. And UP.', 'फिर बिटकॉइन ऊपर गया… और ऊपर… और ऊपर!', 'rising whoosh'],
+ ['0:34','2_shocked', `<div class="big g" style="font-size:40px">$1,000,000,000</div><div class="big y" style="font-size:30px;font-family:Deva">₹8,000+ करोड़</div>`, '<b>$1 BILLION</b>',
+  'Those 10,000 Bitcoin: around ONE BILLION dollars.', 'आज कीमत लगभग 1 बिलियन डॉलर — 8,000 करोड़+!', 'slot machine counter'],
+ ['0:39','6_facepalm', `<div style="display:flex;align-items:center;gap:10px">${pizza.replace('130px;height:130px','90px;height:90px')}<div class="big">=</div><div class="big g">$$$</div></div><div class="big">1 PIZZA =<br><span class="y">$500M</span></div>`, '1 PIZZA = <b>$500M</b>',
+  'Each pizza cost him… 500 million dollars.', 'एक पिज़्ज़ा पड़ा… 500 मिलियन डॉलर का!', 'record scratch'],
+ ['0:43','4_serious', `<div class="big r">BUT WAIT…</div><div style="color:#9aa3b8">freeze + zoom on Blok</div>`, 'He did it <b>AGAIN</b>',
+  'The craziest part? He didn\'t stop at one order.', 'सबसे पागल बात? उसने ये एक बार नहीं किया।', 'dun-dun'],
+ ['0:47','3_laughing', `<div class="real">REAL HEADLINE<small>"Bitcoin Pizza Day" news article (BBC / CNBC / TOI)</small></div><div class="big y" style="font-size:34px">MAY 22 🍕</div>`, '<b>BITCOIN PIZZA DAY</b>',
+  'May 22 is now "Bitcoin Pizza Day."', '22 मई = "बिटकॉइन पिज़्ज़ा डे"।', 'party horn'],
+ ['0:52','5_curious', `${pizza}<div class="tag">$500</div><div style="color:#9aa3b8">= frame 1 → seamless loop</div>`, 'Would <b>YOU</b> take it?',
+  'So… would YOU take a 500 dollar pizza?', 'तो बताओ… 500 डॉलर का पिज़्ज़ा लोगे?', 'loop cut to frame 1'],
+];
+document.getElementById('g').innerHTML = F.map(([t,pose,top,cap,en,hi,fx],i)=>`
+ <div class="cell">
+  <div class="frame"><div class="num">${i+1}</div><div class="t">${t}</div>
+   <div class="top">${top}</div><div class="cap">${cap}</div><img class="blok" src="${P(pose)}"></div>
+  <div class="notes"><div class="en">EN: ${en}</div><div class="hi">HI: ${hi}</div><div class="fx">SFX: ${fx} · Blok: ${pose.slice(2)}</div></div>
+ </div>`).join('');
+</script></body></html>
