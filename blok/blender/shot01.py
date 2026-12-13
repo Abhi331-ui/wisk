@@ -158,7 +158,7 @@ def ridge(mat, y0, seed, hbase, amp, wid, n, col, step, x0=-7000, x1=7000):
         x += col
 ridge(m_back, 5400, 3, 190, (40, 170), (250, 600), 26, 60, 30)
 ridge(m_front, 4400, 5, 120, (60, 230), (90, 300), 44, 40, 26)
-B.add(mat_color('land', '#04060c', 1.0), -7000, 2300, -1, 7000, 4400, 34)
+B.add(mat_color('land', '#040818', 1.0), -7000, 2300, -1, 7000, 4400, 34)
 
 # ---------------------------------------------------------------- BRIDGE (light grey tower with cap, open dotted cable lattice, bulbs, dark deck)
 TX, TY = 132, -6
@@ -271,12 +271,16 @@ bpy.ops.mesh.primitive_plane_add(size=6000, location=(0, -3000, 0.5))
 bpy.context.active_object.data.materials.append(mat_water('water', '#0e1a3a', rough=0.16, ripple=0.18, scale=0.05))
 
 # ---------------------------------------------------------------- ATMOSPHERE: blue distance haze + mist band under the mountains
-h1 = None if os.environ.get('NOH1') else haze(0.0008, L('#1e2644'), size=1, emit=0.00028, top=240)
-sm = None if os.environ.get('NOSMOG') else haze(0.0016, L('#9aa6c8'), size=1, emit=0.0011, top=70)
-if sm: sm.location = (0, 1150, 300); sm.scale = (14000, 2300, 620)
-sf = None if os.environ.get('NOSMOG') else haze(0.0019, L('#8a96bc'), size=1, emit=0.0021, top=150)
-if sf: sf.location = (0, 1650, 300); sf.scale = (14000, 1300, 620); (h1 and setattr(h1,'location',(0, 2300, 450))); (h1 and setattr(h1,'scale',(14000, 4300, 920)))
-h2 = None if os.environ.get('NOH2') else haze(0.006, L('#000000'), size=1, emit=0.0, top=60);  (h2 and setattr(h2,'location',(0, 3400, 200))); (h2 and setattr(h2,'scale',(14000, 2200, 420)))
+# ---- fog layers, tuned against the reference frame's row-by-row colour profile
+def _box(ob, y0, y1, z1):
+    if ob: ob.location = (0, (y0 + y1) / 2, (z1 - 10) / 2); ob.scale = (14000, y1 - y0, z1 + 10)
+h1 = None if os.environ.get('NOH1') else haze(0.0008, L('#1e2644'), size=1, emit=0.00028, top=240); _box(h1, 150, 4450, 900)
+# neutral grey veil over the whole city (desaturates + lifts it, like the ref)
+sm = None if os.environ.get('NOSMOG') else haze(float(os.environ.get('VD', 0.0011)), L('#9498b0'), size=1, emit=float(os.environ.get('VE', 0.001)), top=float(os.environ.get('VT', 90))); _box(sm, 0, float(os.environ.get('DARK0', 1400)), 300)
+# thin grey-lavender glow band right at the far edge of the visible city
+sf = None if os.environ.get('NOSMOG') else haze(float(os.environ.get('BD', 0.003)), L('#7e86ac'), size=1, emit=float(os.environ.get('BE', 0.002)), top=float(os.environ.get('BT', 30))); _box(sf, float(os.environ.get('BAND0', 1200)), float(os.environ.get('DARK0', 1400)), 200)
+# near-black mist swallowing everything beyond (far city, land) up to the mountains
+h2 = None if os.environ.get('NOH2') else haze(float(os.environ.get('KD', 0.02)), L('#0a1240'), size=1, emit=float(os.environ.get('KE', 0.0005)), top=float(os.environ.get('KT', 160))); _box(h2, float(os.environ.get('DARK0', 1400)), 4600, 600)
 
 # ---------------------------------------------------------------- CAMERA (solved from the ref: horizon 35%, shore 68%, 35 mm)
 cam_h = 200; pitch = math.radians(8.9)
