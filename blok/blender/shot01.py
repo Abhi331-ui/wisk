@@ -9,22 +9,22 @@ SHOW_TEXT = os.environ.get('NOTEXT') is None
 reset(res=int(os.environ.get('RES', 720)), samples=int(os.environ.get('SPP', 64)), exposure=float(os.environ.get('EXP', 0.0)), look='AgX - Punchy')
 R = random.Random(21)
 L = lambda h: srgb2lin(hexc(h))
-AMB = float(os.environ.get('AMB', 6.5))
+AMB = float(os.environ.get('AMB', 5.5))
 
 # ---------------------------------------------------------------- LIGHTING: blue hour
 # camera sees the sunset sky; the scene is lit by a soft, cool, uniform sky (no visible sun on buildings)
 world_split([(0.0, L('#05070f')), (0.499, L('#0c1020')), (0.5, L('#f39a48')), (0.515, L('#ef7a3c')),
              (0.545, L('#c8566a')), (0.585, L('#68387a')), (0.63, L('#1e2460')), (0.665, L('#0d1640')), (1.0, L('#060a2a'))],
-            L('#3a4c80'), AMB, bg_strength=1.0)
+            L('#3e4672'), AMB, bg_strength=1.0)
 
 B = Boxes()
-WARM = ['#ffe6b0', '#ffd890', '#fff2d8', '#ffffff', '#ffe6b0', '#ffd890', '#9ff0ff', '#ffc0e8']
+WARM = ['#ffd890', '#ffc878', '#ffe2b0', '#ffb860', '#ffd890', '#ffe8c8', '#ffc878', '#9ff0ff', '#ffb0d8', '#ffd890']
 TYPES = [  # (kind, wall, frame, glass)
     ('office', '#d6d9e0', '#a0a6b0', '#1a2234'), ('strip', '#b8a88e', '#8a7c66', '#1e2432'),
     ('brick', '#8a3a30', '#5a241c', '#1a1e2a'), ('brick', '#5e2a36', '#3e1a22', '#1a1e2a'),
     ('square', '#5a6274', '#3e4452', '#161c2a'), ('strip', '#343c52', '#262c3c', '#141a28'),
     ('square', '#7a7a84', '#55555e', '#181e2a'), ('office', '#9aa2b2', '#707888', '#1a2234')]
-FM = [mat_facade('f%d' % i, k, w, f, g, WARM, lit_p=0.24, emit=4.5, cell=4.0, seed=10 + i) for i, (k, w, f, g) in enumerate(TYPES)]
+FM = [mat_facade('f%d' % i, k, w, f, g, WARM, lit_p=0.19, emit=3.6, cell=4.0, seed=10 + i) for i, (k, w, f, g) in enumerate(TYPES)]
 roof = mat_color('roof', '#3a3e4a', 0.9); rim = mat_color('rim', '#5a606e', 0.85); hut = mat_color('hut', '#4a505c', 0.85)
 pool = mat_color('pool', '#3fc8ff', 0.1, emit=0.9, emit_color='#3fc8ff'); poolrim = mat_color('poolrim', '#c8ccd4', 0.6)
 ylamp = mat_color('ylamp', '#ffd060', 0.4, emit=25, emit_color='#ffc040')
@@ -44,8 +44,10 @@ acm = mat_color('ac', '#9a9ea8', 0.7); tankm = mat_color('tank', '#6a4a32', 0.8)
 antm = mat_color('ant', '#1a1c20', 0.5, 0.5); redtip = mat_color('redtip', '#ff2020', 0.3, emit=20, emit_color='#ff2020')
 CARM = [mat_color('carm%d' % i, c, 0.35, 0.3) for i, c in enumerate(['#3050b0', '#c03030', '#e0b030', '#d8d8dc', '#202228', '#4a8a5a'])]
 headl = mat_color('headl', '#fff6e0', 0.3, emit=20, emit_color='#fff6e0'); taill = mat_color('taill', '#ff3020', 0.3, emit=15, emit_color='#ff3020')
-for bx in range(-1700, 1700, 110):
+ROWOFF = {by: (0 if by == 26 else R.uniform(-48, 48)) for by in range(26, 2300, 100)}
+for bx0 in range(-1700, 1700, 110):
     for by in range(26, 2300, 100):
+        bx = int(bx0 + ROWOFF[by])
         near = by < 750 and abs(bx) < 900
         # sidewalks around the block + lane markings + cars on the street in front (-Y side)
         B.add(side, bx - 1.5, by - 1.5, 0, bx + 104.5, by + 95.5, 0.25)
@@ -158,45 +160,47 @@ ridge(m_back, 5400, 3, 190, (40, 170), (250, 600), 26, 60, 30)
 ridge(m_front, 4400, 5, 120, (60, 230), (90, 300), 44, 40, 26)
 B.add(mat_color('land', '#04060c', 1.0), -7000, 2300, -1, 7000, 4400, 34)
 
-# ---------------------------------------------------------------- BRIDGE (big grey tower, beaded cables with bulbs, dark deck)
+# ---------------------------------------------------------------- BRIDGE (light grey tower with cap, open dotted cable lattice, bulbs, dark deck)
 TX, TY = 132, -6
-towm = mat_color('tower', '#a8aebb', 0.8); towd = mat_color('towerd', '#7a808c', 0.85)
-B.add(towm, TX - 40, TY - 16, -2, TX + 40, TY + 16, 92)
-B.add(towd, TX - 12, TY - 16.6, 26, TX + 12, TY - 16, 86)
-for lx in (-34, 26): B.add(towd, TX + lx, TY - 16.4, 0, TX + lx + 8, TY - 16, 92)
-deckm = mat_color('deckm', '#2e323a', 0.8); rail = mat_color('rail', '#7a808c', 0.8)
+towm = mat_color('tower', '#8c8e98', 0.8); towd = mat_color('towerd', '#6e707a', 0.85); towc = mat_color('towerc', '#b4b6be', 0.75)
+B.add(towm, TX - 38, TY - 15, -2, TX + 38, TY + 15, 86)                  # tower body
+B.add(towc, TX - 40, TY - 17, 86, TX + 40, TY + 17, 94)                  # separate cap
+B.add(towd, TX - 10, TY - 15.6, 20, TX + 10, TY - 15, 84)                # recessed centre slot (front)
+for zz in range(10, 84, 12): B.add(towd, TX - 38.4, TY - 15.4, zz, TX + 38.4, TY + 15.4, zz + 0.8)   # horizontal joints
+deckm = mat_color('deckm', '#2e323a', 0.8); rail = mat_color('rail', '#8a8e98', 0.8)
 EX, EY = 96, -340
 N = 90
 for i in range(N):
     t0, t1 = i / N, (i + 1) / N
-    xa, ya = TX + (EX - TX) * t0, TY - 14 + (EY - TY + 14) * t0
-    xb, yb = TX + (EX - TX) * t1, TY - 14 + (EY - TY + 14) * t1
-    B.add(deckm, min(xa, xb) - 11, yb, 18, max(xa, xb) + 11, ya, 21)
-    for sx in (-11, 9.5): B.add(rail, xa + sx, yb, 21, xa + sx + 1.5, ya, 22.5)
-bead = mat_color('bead', '#15171c', 0.5, 0.4)
-def bridge_xy(t): return TX + (EX - TX) * t, TY - 14 + (EY - TY + 14) * t
-for side in (-11.5, 11.5):
-    bulbs = abs(side) > 8
+    xa, ya = TX + (EX - TX) * t0, TY - 15 + (EY - TY + 15) * t0
+    xb, yb = TX + (EX - TX) * t1, TY - 15 + (EY - TY + 15) * t1
+    B.add(deckm, min(xa, xb) - 25, yb, 18, max(xa, xb) + 25, ya, 21)
+    for sx in (-25, 23.5): B.add(rail, xa + sx, yb, 21, xa + sx + 1.5, ya, 22.5)
+    B.add(rail, xa - 0.6, yb, 21, xa + 0.6, ya, 21.6)
+bead = mat_color('bead', '#101216', 0.5, 0.4)
+def bridge_xy(t): return TX + (EX - TX) * t, TY - 15 + (EY - TY + 15) * t
+def cube(m, x, y, z, s): B.add(m, x - s, y - s, z - s, x + s, y + s, z + s)
+main_z = lambda s: 46 + 48 * (1 - s) ** 1.5          # main cable: stays high (sag low point is beyond the frame)
+low_z  = lambda s: main_z(s) - 7                     # second cable just below the main one
+L_BR = math.hypot(EX - TX, EY - TY)
+# four cables fanning from the tower top (outer edges + near centre) and converging toward the deck edges
+FAN = [(-34, -23), (-12, -19), (12, 19), (34, 23)]
+bbulb = mat_color('bbulb', '#fff4e0', 0.3, emit=7, emit_color='#ffe8c8')
+for top_off, bot_off in FAN:
+    off = lambda s: top_off + (bot_off - top_off) * (s ** 0.6)
     s = 0.0
-    while s <= 1.0:
-        x, y = bridge_xy(s); z = 23 + 69 * (1 - s) ** 2.2
-        B.add(bead, x + side - 2.2, y - 2.2, z - 2.2, x + side + 2.2, y + 2.2, z + 2.2)
-        s += 0.009
-    for k in range(0, 38):                                                                # truss: diagonals cable(k) -> deck(k+1)
-        s0, s1 = k / 38, (k + 1) / 38
-        (xa, ya), (xb, yb) = bridge_xy(s0), bridge_xy(s1)
-        za = 23 + 69 * (1 - s0) ** 2.2
-        for q in range(1, 9):
-            f = q / 9; zz = za + (22.5 - za) * f
-            if zz > 22.5: B.add(bead, xa + (xb - xa) * f + side - 0.9, ya + (yb - ya) * f - 0.9, zz - 0.9, xa + (xb - xa) * f + side + 0.9, ya + (yb - ya) * f + 0.9, zz + 0.9)
-    for k in range(1, 19 if bulbs else 1):
-        s = k / 19; x, y = bridge_xy(s); z = 23 + 69 * (1 - s) ** 2.2
-        B.add(bulb, x + side - 0.7, y - 0.7, z + 1.2, x + side + 0.7, y + 0.7, z + 2.6)
-        B.add(bead, x + side - 0.9, y - 0.9, 22.5, x + side + 0.9, y + 0.9, z - 0.8)          # hanger
+    while s <= 1.0:                                                                # dotted cable
+        x, y = bridge_xy(s); cube(bead, x + off(s), y, main_z(s), 1.3); s += 3.0 / L_BR
+    s = 0.02
+    while s <= 1.0:                                                                # sparse thin hangers
+        x, y = bridge_xy(s); xo = x + off(s)
+        B.add(bead, xo - 0.3, y - 0.3, 22.5, xo + 0.3, y + 0.3, main_z(s) - 1.1); s += 11.0 / L_BR
+    for k in range(1, 13):                                                         # bulbs along the cable (sparse, small)
+        s = (k - 0.5) / 12; x, y = bridge_xy(s); cube(bbulb, x + off(s), y, main_z(s) + 1.6, 0.55)
 CARC = ['#3050b0', '#c03030', '#e0b030', '#d8d8dc', '#3050b0', '#c03030']
 headl = mat_color('headl', '#fff6e0', 0.3, emit=20, emit_color='#fff6e0'); taill = mat_color('taill', '#ff3020', 0.3, emit=15, emit_color='#ff3020')
 for i in range(14):
-    s = R.uniform(0.05, 0.95); x, y = bridge_xy(s); lane = R.choice((-6, -2, 2, 6))
+    s = R.uniform(0.05, 0.95); x, y = bridge_xy(s); lane = R.choice((-16, -9, 9, 16))
     B.add(mat_color('car%d' % i, R.choice(CARC), 0.35, 0.3), x + lane - 1.8, y - 4, 21, x + lane + 1.8, y + 4, 23.6)
     B.add(headl if lane < 0 else taill, x + lane - 1.4, y - 4.3, 21.8, x + lane + 1.4, y - 4, 22.6)
 
