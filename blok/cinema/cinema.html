@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#000;overflow:hidden}</style>
+<script type="importmap">{"imports":{"three":"../node_modules/three/build/three.module.js","three/addons/":"../node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { buildBlok, POSES } from '../blok_model.js';
+
+const W = 1080, H = 1920;
+const renderer = new THREE.WebGLRenderer({antialias:false, preserveDrawingBuffer:true});
+renderer.setPixelRatio(1); renderer.setSize(W, H);
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+const pmrem = new THREE.PMREMGenerator(renderer);
+const ENV = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+
+// ---------------- helpers ----------------
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+function canvasTex(w, h, draw, srgb = true){
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d'); draw(g, w, h);
+  const t = new THREE.CanvasTexture(cv); if(srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+function noise(g, w, h, n, cols, rmin, rmax, a = 0.15){
+  for(let i=0;i<n;i++){ g.globalAlpha = a*rnd(); g.fillStyle = cols[(rnd()*cols.length)|0]; g.beginPath(); g.ellipse(rnd()*w, rnd()*h, rmin+rnd()*(rmax-rmin), rmin+rnd()*(rmax-rmin), rnd()*3, 0, 7); g.fill(); }
+  g.globalAlpha = 1;
+}
+const std = (o) => new THREE.MeshStandardMaterial(o);
+function mesh(geo, mat, x=0, y=0, z=0, cast=true, recv=true){ const m = new THREE.Mesh(geo, mat); m.position.set(x,y,z); m.castShadow = cast; m.receiveShadow = recv; return m; }
+
+// textures
+const woodTex = canvasTex(1024, 512, (g,w,h) => {
+  g.fillStyle = '#3a2113'; g.fillRect(0,0,w,h);
+  for(let i=0;i<260;i++){ const y = rnd()*h; g.strokeStyle = rnd()<.5 ? 'rgba(20,10,4,.35)' : 'rgba(110,62,32,.25)'; g.lineWidth = 1+rnd()*3;
+    g.beginPath(); g.moveTo(0,y); for(let x=0;x<=w;x+=32) g.lineTo(x, y + Math.sin(x*0.01 + i)*4 + (rnd()-.5)*2); g.stroke(); }
+  noise(g,w,h,300,['#1a0d05','#5a3420'],2,18,0.12);
+});
+woodTex.wrapS = woodTex.wrapT = THREE.RepeatWrapping; woodTex.repeat.set(2,1);
+const cheeseTex = canvasTex(512, 512, (g,w,h) => {
+  const gr = g.createRadialGradient(w/2,h/2,10,w/2,h/2,w/2); gr.addColorStop(0,'#f6c04a'); gr.addColorStop(0.85,'#eaa232'); gr.addColorStop(1,'#b8621c');
+  g.fillStyle = gr; g.fillRect(0,0,w,h);
+  noise(g,w,h,500,['#fff0a8','#ffd760','#d88a22'],4,22,0.35);
+  noise(g,w,h,90,['#8a4a12','#6b3409'],3,10,0.5);
+  noise(g,w,h,60,['#3f7a2a'],3,6,0.6);  // basil bits
+});
+const pepTex = canvasTex(128,128,(g,w,h)=>{ g.fillStyle='#9e2318'; g.fillRect(0,0,w,h); noise(g,w,h,80,['#5c0f08','#c8463a','#e0a08a'],2,7,0.5); });
+const crustTex = canvasTex(256,64,(g,w,h)=>{ g.fillStyle='#c98a3e'; g.fillRect(0,0,w,h); noise(g,w,h,160,['#7a4316','#e8b46a','#5a2c0c'],2,8,0.4); });
+const cardTex = canvasTex(512,512,(g,w,h)=>{ g.fillStyle='#b98a52'; g.fillRect(0,0,w,h); noise(g,w,h,400,['#a0733f','#caa06a','#8d6233'],2,14,0.25); g.strokeStyle='rgba(80,50,20,.35)'; g.lineWidth=3; g.strokeRect(20,20,w-40,h-40); });
+const coinTex = canvasTex(256,256,(g,w,h)=>{
+  const gr = g.createRadialGradient(w*.4,h*.35,10,w/2,h/2,w/2); gr.addColorStop(0,'#ffe08a'); gr.addColorStop(.7,'#d9a521'); gr.addColorStop(1,'#8a6208');
+  g.fillStyle = gr; g.beginPath(); g.arc(w/2,h/2,w/2,0,7); g.fill();
+  g.strokeStyle = '#9b7010'; g.lineWidth = 10; g.beginPath(); g.arc(w/2,h/2,w/2-18,0,7); g.stroke();
+  g.fillStyle = '#8a6208'; g.font = 'bold 150px Arial'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('B', w/2+4, h/2+8);
+  g.fillRect(w/2-22,h/2-92,10,30); g.fillRect(w/2+6,h/2-92,10,30); g.fillRect(w/2-22,h/2+62,10,30); g.fillRect(w/2+6,h/2+62,10,30);
+});
+function tagTex(text, sub){
+  return canvasTex(1024,512,(g,w,h)=>{
+    g.fillStyle = '#f3e2b6'; g.fillRect(0,0,w,h); noise(g,w,h,300,['#d9c08a','#fff6d8'],3,20,0.25);
+    g.fillStyle = '#1b1208'; g.font = `900 ${text.length > 6 ? 150 : 260}px Anton, Impact, Arial`; g.textAlign='center'; g.textBaseline='middle';
+    g.fillText(text, w/2, h/2 - (sub?30:0));
+    if(sub){ g.font = '700 60px Arial'; g.fillStyle = '#7a1d12'; g.fillText(sub, w/2, h*0.82); }
+  });
+}
+function placeholderTex(w, h, title, lines, style = 'forum'){
+  return canvasTex(w, h, (g) => {
+    if(style === 'forum'){
+      g.fillStyle = '#e9edf2'; g.fillRect(0,0,w,h); g.fillStyle = '#4a6a96'; g.fillRect(0,0,w,h*0.1);
+      g.fillStyle = '#cfd8e3'; g.fillRect(0,h*0.1,w*0.24,h); g.fillStyle = '#9aa9bb'; g.fillRect(w*0.04,h*0.15,w*0.16,w*0.16);
+      g.fillStyle = '#b6c0cc'; for(let i=0;i<14;i++) g.fillRect(w*0.28, h*0.2 + i*h*0.05, w*(0.5+rnd()*0.18), h*0.018);
+    } else if(style === 'news'){
+      g.fillStyle = '#ece6d6'; g.fillRect(0,0,w,h); noise(g,w,h,300,['#d8cfb8','#f6f1e3'],2,14,0.3);
+      g.fillStyle = '#1a1a1a'; g.fillRect(w*0.05,h*0.06,w*0.9,h*0.012); g.fillRect(w*0.05,h*0.2,w*0.9,h*0.006);
+      g.fillStyle = '#8f8a7c'; for(let c=0;c<3;c++) for(let i=0;i<22;i++) g.fillRect(w*(0.05+c*0.31), h*(0.52+i*0.02), w*0.28*(0.7+rnd()*0.3), h*0.008);
+    } else { // photo
+      g.fillStyle = '#2a2420'; g.fillRect(0,0,w,h); noise(g,w,h,120,['#4a3a2a','#6b5030','#c98a3e'],10,60,0.35);
+    }
+    g.setLineDash([28,18]); g.lineWidth = 10; g.strokeStyle = '#11b7d6'; g.strokeRect(w*0.08,h*(style==='news'?0.26:0.3),w*0.84,h*0.22);
+    g.fillStyle = style === 'photo' ? '#7fe9ff' : '#0b6f86'; g.textAlign='center'; g.textBaseline='middle';
+    g.font = `900 ${Math.round(w*0.06)}px Arial`; g.fillText(title, w/2, h*(style==='news'?0.34:0.38));
+    g.font = `600 ${Math.round(w*0.032)}px Arial`; lines.forEach((l,i)=> g.fillText(l, w/2, h*(style==='news'?0.41:0.45) + i*w*0.04));
+  });
+}
+const softTex = canvasTex(128,128,(g,w,h)=>{ const gr=g.createRadialGradient(w/2,h/2,0,w/2,h/2,w/2); gr.addColorStop(0,'rgba(255,255,255,1)'); gr.addColorStop(1,'rgba(255,255,255,0)'); g.fillStyle=gr; g.fillRect(0,0,w,h); });
+const blindsTex = canvasTex(512,512,(g,w,h)=>{ g.fillStyle='#000'; g.fillRect(0,0,w,h); g.fillStyle='#fff'; for(let i=0;i<12;i++) g.fillRect(40, 30+i*38, w-80, 22); g.fillStyle='#000'; g.fillRect(w/2-6,0,12,h); });
+
+// ---------------- props ----------------
+function addBlok(scene, pose, x, y, z, ry = 0, s = 1){
+  const b = buildBlok(pose); POSES[pose](b);
+  b.root.position.set(x,y,z); b.root.rotation.y = ry; b.root.scale.setScalar(s);
+  b.root.traverse(o => {
+    if(o.material && o.material.isShaderMaterial){   // hair: output linear so tone mapping/grade apply
+      o.material.fragmentShader = o.material.fragmentShader.replace('gl_FragColor = vec4(pow(c, vec3(1./2.2)), 1.);','gl_FragColor = vec4(c*1.15, 1.);');
+      o.material.needsUpdate = true;
+    }
+    if(o.isMesh){ o.castShadow = true; o.receiveShadow = true; }
+    if(o.isLineSegments && !o.material.isShaderMaterial) o.visible = false; // drop toon outlines for cinematic look
+  });
+  scene.add(b.root); return b;
+}
+function pizza(){
+  const g = new THREE.Group();
+  g.add(mesh(new THREE.CylinderGeometry(5.2,5.3,0.5,64), [std({map:crustTex,roughness:.8}), std({map:cheeseTex,roughness:.55}), std({color:'#a8682a',roughness:.9})], 0,0.25,0));
+  g.add(mesh(new THREE.TorusGeometry(5.0,0.55,16,80), std({map:crustTex,roughness:.75}), 0,0.55,0)).rotation.x = Math.PI/2;
+  const pg = new THREE.CylinderGeometry(0.85,0.85,0.14,32), pm = std({map:pepTex,roughness:.45});
+  for(let i=0;i<11;i++){ const a = i*2.4+rnd(), r = 1+rnd()*3; const p = mesh(pg,pm,Math.cos(a)*r,0.58,Math.sin(a)*r); p.rotation.set((rnd()-.5)*.2,0,(rnd()-.5)*.2); g.add(p); }
+  // slice cuts
+  for(let i=0;i<4;i++){ const c = mesh(new THREE.BoxGeometry(10,0.06,0.06), std({color:'#6b3a12'}),0,0.53,0); c.rotation.y = i*Math.PI/4; g.add(c); }
+  return g;
+}
+function pizzaBox(open = true){
+  const g = new THREE.Group(), m = std({map:cardTex, roughness:.95});
+  g.add(mesh(new THREE.BoxGeometry(12,0.25,12), m, 0,0.12,0));
+  for(const [x,z,w,d] of [[0,5.9,12,0.2],[0,-5.9,12,0.2],[5.9,0,0.2,12],[-5.9,0,0.2,12]]) g.add(mesh(new THREE.BoxGeometry(w,1.4,d), m, x,0.7,z));
+  const lid = new THREE.Group(); lid.position.set(0,1.4,-6); g.add(lid);
+  lid.add(mesh(new THREE.BoxGeometry(12,0.25,12), m, 0,0,6)); lid.rotation.x = open ? -1.9 : 0;
+  return g;
+}
+function priceFlag(text, sub, emissive = 0){
+  const g = new THREE.Group();
+  g.add(mesh(new THREE.CylinderGeometry(0.08,0.08,6,8), std({color:'#d8c39a'}), 0,3,0));
+  const t = tagTex(text, sub);
+  const flag = mesh(new THREE.BoxGeometry(text.length>6?6.4:3.6, 1.8, 0.05), [std({color:'#e8d6a6'}),std({color:'#e8d6a6'}),std({color:'#e8d6a6'}),std({color:'#e8d6a6'}), std({map:t,roughness:.9, emissive:new THREE.Color('#ffcc66'), emissiveMap:t, emissiveIntensity:emissive}), std({color:'#e8d6a6'})], 0, 5.0, 0);
+  flag.position.x = (text.length>6?3.2:1.8); g.add(flag); return g;
+}
+function coinGeo(){ return new THREE.CylinderGeometry(1.2,1.2,0.22,40); }
+function coinMats(dull = false){
+  const side = std({color: dull ? '#7a6230' : '#d9a521', metalness:1, roughness: dull ? .6 : .28});
+  const cap = std({map:coinTex, metalness:1, roughness: dull ? .55 : .25, bumpMap:coinTex, bumpScale:1.5, color: dull ? '#8a8070' : '#ffffff'});
+  return [side, cap, cap];
+}
+function coinPile(n, R, Hh, dull = false){
+  const im = new THREE.InstancedMesh(coinGeo(), coinMats(dull), n); im.castShadow = im.receiveShadow = true;
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), s = new THREE.Vector3(1,1,1);
+  for(let i=0;i<n;i++){
+    const r = R*Math.sqrt(rnd()), a = rnd()*Math.PI*2, hmax = Hh*Math.pow(1 - r/R, 1.25);
+    p.set(Math.cos(a)*r, rnd()*hmax + 0.11, Math.sin(a)*r);
+    e.set((rnd()-.5)*1.4, rnd()*6, (rnd()-.5)*1.4); q.setFromEuler(e); m.compose(p,q,s); im.setMatrixAt(i,m);
+  }
+  return im;
+}
+function lightCone(x,y,z, radius, height, color, strength = 0.12){
+  const geo = new THREE.ConeGeometry(radius, height, 64, 1, true); geo.translate(0,-height/2,0);
+  const mat = new THREE.ShaderMaterial({ transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, side:THREE.DoubleSide,
+    uniforms:{col:{value:new THREE.Color(color)}, s:{value:strength}},
+    vertexShader:`varying float vY; varying vec3 vN; varying vec3 vV; void main(){ vY = uv.y; vec4 mv = modelViewMatrix*vec4(position,1.); vN = normalize(normalMatrix*normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix*mv; }`,
+    fragmentShader:`uniform vec3 col; uniform float s; varying float vY; varying vec3 vN; varying vec3 vV; void main(){ float edge = pow(abs(dot(vN,vV)),2.0); gl_FragColor = vec4(col*s*edge*pow(vY,1.4), 1.); }`});
+  const m = new THREE.Mesh(geo, mat); m.position.set(x,y,z); return m;
+}
+function dust(n, cx, cy, cz, rx, ry, rz, size = 0.25, color = '#ffe8c0'){
+  const pos = new Float32Array(n*3); for(let i=0;i<n;i++){ pos[i*3]=cx+(rnd()-.5)*rx; pos[i*3+1]=cy+(rnd()-.5)*ry; pos[i*3+2]=cz+(rnd()-.5)*rz; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos,3));
+  return new THREE.Points(g, new THREE.PointsMaterial({map:softTex, size, color, transparent:true, opacity:0.55, depthWrite:false, blending:THREE.AdditiveBlending}));
+}
+function steam(group, n, x, y, z){
+  for(let i=0;i<n;i++){ const s = new THREE.Sprite(new THREE.SpriteMaterial({map:softTex, color:'#ffffff', opacity:0.05+rnd()*0.05, transparent:true, depthWrite:false}));
+    s.position.set(x+(rnd()-.5)*4, y+rnd()*8, z+(rnd()-.5)*4); s.scale.setScalar(3+rnd()*4); group.add(s); }
+}
+function spot(scene, color, intensity, pos, target, angle, penumbra = 0.6, shadow = true, map = null){
+  const l = new THREE.SpotLight(color, intensity, 0, angle, penumbra, 1.2); l.position.copy(pos); l.target.position.copy(target);
+  l.castShadow = shadow; l.shadow.mapSize.set(2048,2048); l.shadow.bias = -0.0004; l.shadow.radius = 4; if(map) l.map = map;
+  scene.add(l, l.target); return l;
+}
+function baseScene(fogColor, fogDensity, envI = 0.25){
+  const s = new THREE.Scene(); s.background = new THREE.Color(fogColor); s.fog = new THREE.FogExp2(fogColor, fogDensity);
+  s.environment = ENV; s.environmentIntensity = envI; return s;
+}
+function floor(scene, color = '#121318', rough = 0.6){ const f = mesh(new THREE.PlaneGeometry(600,600), std({color, roughness:rough, metalness:0.1}), 0,0,0, false, true); f.rotation.x = -Math.PI/2; scene.add(f); return f; }
+function table(scene, w = 70, d = 34, y = 12, z = 0){
+  const t = mesh(new THREE.BoxGeometry(w,1.2,d), std({map:woodTex, roughness:.45, metalness:0}), 0, y-0.6, z); scene.add(t);
+  for(const sx of [-1,1]) for(const sz of [-1,1]) scene.add(mesh(new THREE.BoxGeometry(1.4,y-1.2,1.4), std({color:'#1d120a',roughness:.6}), sx*(w/2-3),(y-1.2)/2, z+sz*(d/2-3)));
+  return y;
+}
+function crt(scene, x, y, z, screenTex, ry = 0){
+  const g = new THREE.Group(); g.position.set(x,y,z); g.rotation.y = ry;
+  const body = std({color:'#cfc8b8', roughness:.55});
+  g.add(mesh(new THREE.BoxGeometry(14,11,11), body, 0,5.5,-3));
+  g.add(mesh(new THREE.BoxGeometry(15,12,1.6), body, 0,6,2.6));
+  const scr = mesh(new THREE.PlaneGeometry(12.4,9.4), std({map:screenTex, emissive:'#ffffff', emissiveMap:screenTex, emissiveIntensity:1.25, roughness:.2}), 0,6.1,3.42, false, false);
+  g.add(scr); g.add(mesh(new THREE.BoxGeometry(5,0.6,5), body, 0,-0.3,-1));
+  const glow = new THREE.PointLight('#bfd8ff', 400, 80, 1.4); glow.position.set(0,6,9); g.add(glow);
+  scene.add(g); return g;
+}
+function confetti(scene, n, cx, cy, cz, spread){
+  const cols = ['#ffd400','#2de2ff','#ff4d5e','#3ddc84','#ffffff'];
+  const im = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.6,0.35), new THREE.MeshStandardMaterial({side:THREE.DoubleSide, roughness:.4, metalness:.3}), n);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), s = new THREE.Vector3(1,1,1);
+  for(let i=0;i<n;i++){ p.set(cx+(rnd()-.5)*spread, cy+rnd()*spread*0.8, cz+(rnd()-.5)*spread*0.6); e.set(rnd()*6,rnd()*6,rnd()*6); q.setFromEuler(e); m.compose(p,q,s); im.setMatrixAt(i,m); im.setColorAt(i,new THREE.Color(cols[i%5])); }
+  scene.add(im);
+}
+
+// ---------------- shots ----------------
+function pizzaSet(s, tagText, tagSub, emissive){
+  floor(s,'#0c0d11'); const y = table(s);
+  const box = pizzaBox(true); box.position.set(0,y,4); s.add(box);
+  const pz = pizza(); pz.position.set(0,y+0.25,4); s.add(pz);
+  const flag = priceFlag(tagText, tagSub, emissive); flag.position.set(2.6,y+0.8,5.4); flag.rotation.set(0,-0.35,0.12); s.add(flag);
+  steam(s, 10, 0, y+3, 4);
+  return y;
+}
+const SHOTS = {
+  1(){ // hook: the $500 pizza
+    const s = baseScene('#07080c', 0.012, 0.15); const y = pizzaSet(s, '$500', 'ONE PIZZA', 0.15);
+    addBlok(s, 'curious', -4, 0, -22, 0.15);
+    spot(s, '#ffd9a8', 9000, new THREE.Vector3(2,62,10), new THREE.Vector3(0,y,4), 0.32, 0.7);
+    s.add(lightCone(2,62,10, 17, 52, '#ffcf96', 0.16));
+    spot(s, '#5fb8ff', 2500, new THREE.Vector3(-40,30,-40), new THREE.Vector3(-6,18,-8), 0.5, 0.8, false);
+    s.add(new THREE.HemisphereLight('#3a4a66','#0b0a08',0.5)); s.add(dust(500, 2, 30, 6, 26, 40, 22));
+    return {s, pos:[9,y+6,32], look:[0,y+7,0], fov:32, aperture:0.0006, dist:1.55, focusAt:[0,y+2,4]};
+  },
+  2(){ // the price glitches to $500,000,000
+    const s = baseScene('#0b0507', 0.012, 0.2); const y = pizzaSet(s, '$500,000,000', 'ONE PIZZA', 1.2);
+    addBlok(s, 'shocked', -4, 0, -22, 0.2);
+    spot(s, '#ffd08a', 9000, new THREE.Vector3(2,62,10), new THREE.Vector3(0,y,4), 0.32, 0.7);
+    s.add(lightCone(2,62,10, 17, 52, '#ffbe70', 0.2));
+    spot(s, '#ff2a3a', 5000, new THREE.Vector3(-45,25,-30), new THREE.Vector3(-6,18,-8), 0.45, 0.8, false);
+    spot(s, '#ff3045', 3000, new THREE.Vector3(40,20,-30), new THREE.Vector3(0,y,0), 0.4, 0.8, false);
+    s.add(new THREE.HemisphereLight('#4a2030','#0b0508',0.5)); s.add(dust(600, 2, 30, 6, 26, 40, 22, 0.3, '#ffd0a0'));
+    return {s, pos:[13,y+4,26], look:[3,y+8,2], fov:30, aperture:0.0007, bloom:0.9, dist:1.5, focusAt:[4,y+5,5]};
+  },
+  3(){ // Florida, May 2010 - the room
+    const s = baseScene('#05070c', 0.01, 0.12); floor(s,'#0f1014');
+    const wall = mesh(new THREE.PlaneGeometry(200,90), std({color:'#46506a', roughness:.9}), 0,45,-22); s.add(wall);
+    const y = table(s, 44, 22, 12, -8);
+    const screen = placeholderTex(1024, 768, 'bitcointalk.org — 2010', ['REAL forum screenshot goes here']);
+    crt(s, -4, y, -10, screen, 0.25);
+    // keyboard + mug
+    s.add(mesh(new THREE.BoxGeometry(10,0.6,3.4), std({color:'#cfc8b8',roughness:.6}), -2, y+0.3, -1));
+    s.add(mesh(new THREE.CylinderGeometry(1.3,1.1,3,24), std({color:'#7a1d12',roughness:.35}), 10, y+1.5, -4));
+    // moonlight through blinds
+    spot(s, '#7fa8ff', 40000, new THREE.Vector3(60,60,40), new THREE.Vector3(0,20,-20), 0.3, 0.3, true, blindsTex);
+    spot(s, '#ffcc99', 6000, new THREE.Vector3(30,30,40), new THREE.Vector3(18,20,-4), 0.25, 0.8, false);
+    s.add(lightCone(60,60,40, 22, 90, '#7fa8ff', 0.05));
+    addBlok(s, 'neutral', 18, 0, -4, -0.7);
+    s.add(new THREE.HemisphereLight('#2a3550','#050505',0.35)); s.add(dust(500, 10, 30, -2, 60, 50, 30, 0.22, '#b8d0ff'));
+    return {s, pos:[30,24,44], look:[4,22,-6], fov:34, aperture:0.0003, dist:1.35, focusAt:[14,20,-4]};
+  },
+  4(){ // over-the-shoulder on the forum post
+    const s = baseScene('#04060a', 0.01, 0.1); floor(s,'#0f1014'); const y = table(s, 44, 22, 12);
+    const screen = placeholderTex(1024, 768, 'REAL SCREENSHOT', ['bitcointalk.org — "Pizza for bitcoins?"','highlight: 10,000 bitcoins · 2 large pizzas']);
+    crt(s, 0, y, -6, screen, 0);
+    addBlok(s, 'curious', 7, 0, 14, Math.PI + 0.25);
+    spot(s, '#7fa8ff', 5000, new THREE.Vector3(50,50,30), new THREE.Vector3(0,20,0), 0.35, 0.4, true, blindsTex);
+    s.add(new THREE.HemisphereLight('#1a2236','#050505',0.25));
+    return {s, pos:[12,y+14,32], look:[0,y+9,-3], fov:30, aperture:0.0009, bloom:0.7, dist:1.1, focusAt:[0,y+6,-2]};
+  },
+  5(){ // 10,000 BTC = $41 (worthless coins, cold light)
+    const s = baseScene('#0a0c10', 0.012, 0.35); floor(s,'#121318'); const y = table(s, 60, 30, 12);
+    const pile = coinPile(900, 7, 3.2, true); pile.position.set(0,y,4); s.add(pile);
+    const tag = priceFlag('$41', '10,000 BTC', 0.05); tag.position.set(5,y+2.2,6); tag.rotation.y = -0.4; s.add(tag);
+    addBlok(s, 'laughing', -4, 0, -20, 0.2);
+    spot(s, '#cfe0ff', 6000, new THREE.Vector3(-10,60,20), new THREE.Vector3(0,y,3), 0.3, 0.7);
+    s.add(lightCone(-10,60,20, 16, 50, '#cfe0ff', 0.08));
+    s.add(new THREE.HemisphereLight('#4a5266','#0a0a0a',0.6));
+    return {s, pos:[10,y+7,30], look:[0,y+7,0], fov:32, aperture:0.0006, dist:1.45, focusAt:[0,y+2,4]};
+  },
+  6(){ // night delivery at the door
+    const s = baseScene('#05080f', 0.008, 0.1); floor(s,'#2a2a2c', 0.9);
+    const wall = mesh(new THREE.BoxGeometry(120,60,2), std({color:'#d9d1c3', roughness:.85}), 0,30,-12); s.add(wall);
+    const door = mesh(new THREE.BoxGeometry(18,34,1.2), std({color:'#3a1f14', roughness:.5}), -6,17,-10.5); s.add(door);
+    for(const [px,py] of [[-10,26],[-2,26],[-10,10],[-2,10]]) s.add(mesh(new THREE.BoxGeometry(6,12,0.6), std({color:'#2e170e',roughness:.5}), px,py,-9.7));
+    s.add(mesh(new THREE.SphereGeometry(0.7,16,16), std({color:'#c9a23a',metalness:1,roughness:.2}), 1,17,-9.5));
+    s.add(mesh(new THREE.BoxGeometry(16,0.3,8), std({color:'#3d3a33',roughness:1}), -6,0.15,-4)); // doormat
+    const b1 = pizzaBox(false); b1.position.set(-6,0.3,-4); s.add(b1); const b2 = pizzaBox(false); b2.position.set(-5.6,1.95,-4.2); b2.rotation.y = 0.15; s.add(b2);
+    const lamp = mesh(new THREE.BoxGeometry(2,3,2), std({color:'#ffd9a0', emissive:'#ffb85a', emissiveIntensity:4}), 7,33,-9.5, false, false); s.add(lamp);
+    const pl = new THREE.PointLight('#ffb35a', 900, 90, 1.7); pl.position.set(7,32,-6); pl.castShadow = true; pl.shadow.mapSize.set(1024,1024); s.add(pl);
+    spot(s, '#4f78c8', 6000, new THREE.Vector3(-60,80,80), new THREE.Vector3(0,10,-8), 0.35, 0.8);
+    addBlok(s, 'neutral', 14, 0, 2, -0.5);
+    s.add(new THREE.HemisphereLight('#1d2a4a','#050505',0.4)); s.add(dust(300, 5, 20, 0, 50, 40, 30, 0.2, '#ffd9a0'));
+    return {s, pos:[22,14,48], look:[1,17,-6], fov:36, aperture:0.0003, dist:1.3, focusAt:[-5,3,-4]};
+  },
+  7(){ // polaroid of the real pizza photo
+    const s = baseScene('#070605', 0.012, 0.2); floor(s,'#0c0b0a'); const y = table(s, 60, 34, 12);
+    const photo = placeholderTex(800, 800, 'REAL PHOTO', ["Laszlo's own pizza photos","(from the 2010 forum thread)"], 'photo');
+    const pol = new THREE.Group(); pol.position.set(0,y+0.1,5); pol.rotation.y = 0.18; s.add(pol);
+    pol.add(mesh(new THREE.BoxGeometry(9,0.12,10.6), std({color:'#f2efe6', roughness:.8}), 0,0,0));
+    const ph = mesh(new THREE.PlaneGeometry(8,8), std({map:photo, roughness:.35}), 0,0.07,-0.6); ph.rotation.x = -Math.PI/2; pol.add(ph);
+    const pol2 = pol.clone(); pol2.position.set(-6,y+0.05,2); pol2.rotation.y = -0.35; s.add(pol2);
+    s.add(mesh(new THREE.CylinderGeometry(1.5,1.3,3.4,24), std({color:'#e8e2d4',roughness:.3}), 11, y+1.7, -1));
+    spot(s, '#ffcf8f', 8000, new THREE.Vector3(6,55,14), new THREE.Vector3(0,y,4), 0.28, 0.7);
+    s.add(lightCone(6,55,14, 14, 44, '#ffcf8f', 0.12));
+    addBlok(s, 'neutral', -12, 0, -13, 0.4);
+    s.add(new THREE.HemisphereLight('#3a3020','#050505',0.35)); s.add(dust(400, 4, 28, 6, 24, 34, 20));
+    return {s, pos:[3,y+16,22], look:[0,y+4,1], fov:34, aperture:0.0008, dist:1.3, focusAt:[0,y,5]};
+  },
+  8(){ // the chart goes UP
+    const s = baseScene('#02040a', 0.006, 0.1);
+    const grid = new THREE.GridHelper(600, 120, '#0e6b4a', '#0a3326'); s.add(grid);
+    const pts = []; for(let i=0;i<=60;i++){ const t = i/60; const x = -45 + t*85; const yv = 1 + Math.pow(t,3.0)*120 + Math.sin(t*40)*1.2*t + (t>0.6? Math.sin(t*90)*2.5*t:0); pts.push(new THREE.Vector3(x, yv, -10 - t*30)); }
+    const curve = new THREE.CatmullRomCurve3(pts);
+    s.add(mesh(new THREE.TubeGeometry(curve, 400, 0.55, 12), std({color:'#3dff9a', emissive:'#3dff9a', emissiveIntensity:3.5}), 0,0,0, false, false));
+    s.add(mesh(new THREE.TubeGeometry(curve, 400, 1.6, 12), new THREE.MeshBasicMaterial({color:'#1aff80', transparent:true, opacity:0.08, blending:THREE.AdditiveBlending, depthWrite:false}), 0,0,0,false,false));
+    const tip = pts.at(-1); const tipL = new THREE.PointLight('#3dff9a', 4000, 120, 1.5); tipL.position.copy(tip); s.add(tipL);
+    addBlok(s, 'shocked', -6, 0, 22, 0.3);
+    spot(s, '#3dff9a', 3000, new THREE.Vector3(10,40,-40), new THREE.Vector3(-6,15,18), 0.4, 0.8, false);
+    s.add(new THREE.HemisphereLight('#103a2a','#000000',0.5)); s.add(dust(800, 0, 40, -20, 120, 80, 80, 0.35, '#8affc0'));
+    return {s, pos:[-12,8,62], look:[4,40,-15], fov:52, aperture:0.0003, bloom:1.1, dist:1.0, focusAt:[-6,22,22]};
+  },
+  9(){ // mountain of gold = $1 billion
+    const s = baseScene('#0a0703', 0.009, 1.0); floor(s,'#1a1206', 0.4);
+    const pile = coinPile(9000, 40, 38); s.add(pile);
+    spot(s, '#ffd58a', 30000, new THREE.Vector3(0,120,30), new THREE.Vector3(0,10,0), 0.35, 0.6);
+    s.add(lightCone(0,120,30, 45, 120, '#ffcf80', 0.1));
+    spot(s, '#ff9a3a', 6000, new THREE.Vector3(-80,30,-60), new THREE.Vector3(0,20,0), 0.4, 0.8, false);
+    addBlok(s, 'shocked', 6, 0, 46, -0.1);
+    s.add(new THREE.HemisphereLight('#5a4020','#0a0500',0.5)); s.add(dust(900, 0, 40, 10, 100, 80, 60, 0.4, '#ffd590'));
+    return {s, pos:[16,10,96], look:[0,26,0], fov:40, aperture:0.00025, bloom:0.8, dist:1.15, focusAt:[6,18,46]};
+  },
+  10(){ // balance scale: 1 pizza = $500M
+    const s = baseScene('#06070b', 0.01, 0.6); floor(s,'#101116');
+    const brass = std({color:'#c9a24a', metalness:1, roughness:.25});
+    s.add(mesh(new THREE.CylinderGeometry(4,5,1.5,48), brass, 0,0.75,0));
+    s.add(mesh(new THREE.CylinderGeometry(0.6,0.6,30,24), brass, 0,15,0));
+    s.add(mesh(new THREE.BoxGeometry(40,0.8,0.8), brass, 0,30,0));
+    for(const sx of [-1,1]){
+      for(const dz of [-1,1]) { const ch = mesh(new THREE.CylinderGeometry(0.08,0.08,13,6), std({color:'#c9a24a',metalness:1,roughness:.3}), sx*20, 23.5, dz*3); s.add(ch); }
+      s.add(mesh(new THREE.CylinderGeometry(7,6.5,0.6,48), brass, sx*20, 17, 0));
+    }
+    const pz = pizza(); pz.scale.setScalar(1.05); pz.position.set(-20,17.3,0); s.add(pz);
+    const pile = coinPile(1500, 6.4, 8); pile.position.set(20,17.3,0); s.add(pile);
+    spot(s, '#ffe0b0', 16000, new THREE.Vector3(0,90,30), new THREE.Vector3(0,18,0), 0.32, 0.6);
+    s.add(lightCone(0,90,30, 30, 80, '#ffd9a0', 0.08));
+    spot(s, '#4aa8ff', 3000, new THREE.Vector3(-50,30,-50), new THREE.Vector3(0,20,0), 0.5, 0.8, false);
+    addBlok(s, 'facepalm', 30, 0, 14, -0.5);
+    s.add(new THREE.HemisphereLight('#2a3040','#050505',0.4)); s.add(dust(500, 0, 30, 0, 70, 50, 40, 0.3));
+    return {s, pos:[4,22,80], look:[2,20,0], fov:36, aperture:0.0002, bloom:0.6, dist:1.25};
+  },
+  11(){ // BUT WAIT... Blok alone in the spotlight
+    const s = baseScene('#030304', 0.014, 0.1); floor(s,'#0b0b0d', 0.35);
+    addBlok(s, 'serious', 0, 0, 0, 0.1);
+    spot(s, '#fff1dc', 12000, new THREE.Vector3(0,80,6), new THREE.Vector3(0,0,0), 0.2, 0.5);
+    s.add(lightCone(0,80,6, 17, 80, '#fff0d8', 0.16));
+    spot(s, '#ff2030', 9000, new THREE.Vector3(-40,20,-30), new THREE.Vector3(0,16,0), 0.35, 0.7, false);
+    spot(s, '#ff2030', 6000, new THREE.Vector3(40,20,-30), new THREE.Vector3(0,16,0), 0.35, 0.7, false);
+    s.add(dust(700, 0, 35, 4, 30, 70, 24, 0.3));
+    return {s, pos:[0,9,46], look:[0,20,0], fov:34, aperture:0.0004, bloom:0.6, dist:1.3};
+  },
+  12(){ // Bitcoin Pizza Day: newspaper + celebration
+    const s = baseScene('#08070a', 0.01, 0.3); floor(s,'#101014'); const y = table(s, 60, 34, 12);
+    const news = placeholderTex(900, 1200, 'REAL HEADLINE', ['"Bitcoin Pizza Day" article','(BBC / CNBC / Times of India)'], 'news');
+    const paper = mesh(new THREE.BoxGeometry(11,0.1,14.6), [std({color:'#ece6d6'}),std({color:'#ece6d6'}), std({map:news,roughness:.9}), std({color:'#ece6d6'}),std({color:'#ece6d6'}),std({color:'#ece6d6'})], -1, y+0.06, 4); paper.rotation.y = -0.15; s.add(paper);
+    const cal = canvasTex(512,512,(g,w,h)=>{ g.fillStyle='#fff'; g.fillRect(0,0,w,h); g.fillStyle='#d62828'; g.fillRect(0,0,w,140); g.fillStyle='#fff'; g.font='900 96px Anton, Arial'; g.textAlign='center'; g.fillText('MAY', w/2, 110); g.fillStyle='#111'; g.font='900 300px Anton, Arial'; g.fillText('22', w/2, 440); });
+    const calM = mesh(new THREE.BoxGeometry(6,6,0.6), [std({color:'#ddd'}),std({color:'#ddd'}),std({color:'#ddd'}),std({color:'#ddd'}), std({map:cal,roughness:.6}), std({color:'#ddd'})], 9, y+3.1, -2); calM.rotation.set(-0.15,-0.4,0); s.add(calM);
+    const sl = pizza(); sl.scale.setScalar(0.5); sl.position.set(-11,y+0.1,-1); s.add(sl);
+    confetti(s, 500, 0, y+6, 2, 40);
+    addBlok(s, 'laughing', -4, 0, -22, 0.15);
+    spot(s, '#ffe0b8', 9000, new THREE.Vector3(4,60,18), new THREE.Vector3(0,y,2), 0.32, 0.7);
+    s.add(lightCone(4,60,18, 18, 48, '#ffe0b8', 0.1));
+    spot(s, '#c040ff', 3500, new THREE.Vector3(-40,30,-30), new THREE.Vector3(-4,18,-12), 0.5, 0.8, false);
+    s.add(new THREE.HemisphereLight('#3a2a50','#050505',0.45));
+    return {s, pos:[6,y+15,32], look:[0,y+7,0], fov:34, aperture:0.0006, dist:1.45, focusAt:[0,y,3]};
+  },
+};
+SHOTS[13] = () => { const r = SHOTS[1](); return r; };
+
+// ---------------- post: grade / grain / vignette / CA ----------------
+const GradeShader = {
+  uniforms:{ tDiffuse:{value:null}, seed:{value:1.0} },
+  vertexShader:`varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+  fragmentShader:`uniform sampler2D tDiffuse; uniform float seed; varying vec2 vUv;
+    float rand(vec2 co){ return fract(sin(dot(co, vec2(12.9898,78.233)) + seed) * 43758.5453); }
+    void main(){
+      vec2 c = vUv - 0.5; float d = length(c * vec2(1.0, 1.25));
+      vec2 off = c * 0.006 * d;
+      vec3 col = vec3(texture2D(tDiffuse, vUv + off).r, texture2D(tDiffuse, vUv).g, texture2D(tDiffuse, vUv - off).b);
+      float l = dot(col, vec3(0.299,0.587,0.114));
+      col = mix(col, col * vec3(0.86, 1.0, 1.1), (1.0 - l) * 0.45);   // teal shadows
+      col = mix(col, col * vec3(1.1, 1.0, 0.86), l * 0.4);            // warm highlights
+      col = (col - 0.5) * 1.08 + 0.5;
+      col *= 1.0 - smoothstep(0.38, 0.85, d) * 0.7;                   // vignette
+      col += (rand(vUv * vec2(1080.0, 1920.0)) - 0.5) * 0.045;          // film grain
+      gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+    }`
+};
+
+// ---------------- caption ----------------
+const anton = new FontFace('Anton', 'url(../node_modules/@fontsource/anton/files/anton-latin-400-normal.woff2)');
+const deva = new FontFace('Deva', 'url(../node_modules/@fontsource/noto-sans-devanagari/files/noto-sans-devanagari-devanagari-700-normal.woff2)', {weight:'700'});
+await Promise.all([anton.load(), deva.load()]).then(fs => fs.forEach(f => document.fonts.add(f)));
+
+function caption(ctx, parts, sub){
+  // parts: [[text, highlight?], ...]
+  ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+  let size = 118; ctx.font = `${size}px Anton`;
+  let total = parts.reduce((a,[t]) => a + ctx.measureText(t).width, 0);
+  while(total > W*0.86){ size -= 6; ctx.font = `${size}px Anton`; total = parts.reduce((a,[t]) => a + ctx.measureText(t).width, 0); }
+  let x = (W - total)/2, y = H*0.17;
+  for(const [t, hl] of parts){
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.85)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 6;
+    ctx.lineWidth = 12; ctx.strokeStyle = 'rgba(0,0,0,.9)'; ctx.strokeText(t, x, y);
+    ctx.fillStyle = hl ? '#ffd400' : '#ffffff'; if(hl){ ctx.shadowColor = 'rgba(255,190,0,.55)'; ctx.shadowBlur = 40; }
+    ctx.fillText(t, x, y); ctx.restore(); x += ctx.measureText(t).width;
+  }
+  if(sub){ ctx.font = '700 46px Deva, Arial'; ctx.textAlign='center'; ctx.fillStyle='rgba(255,255,255,.92)';
+    ctx.save(); ctx.shadowColor='rgba(0,0,0,.9)'; ctx.shadowBlur=18; ctx.fillText(sub, W/2, H*0.17 + 80); ctx.restore(); }
+  // letterbox-style thin bars for cinema feel
+  ctx.fillStyle = '#000'; ctx.fillRect(0,0,W,26); ctx.fillRect(0,H-26,W,26);
+}
+
+window.renderShot = (n, parts, sub) => {
+  seed = 7 + n*101;
+  const {s, pos, look, fov, aperture, bloom = 0.45, dist = window.DIST ?? 1.9, focusAt} = SHOTS[n]();
+  const L = new THREE.Vector3(...look), P = new THREE.Vector3(...pos).sub(L).multiplyScalar(dist).add(L);
+  const cam = new THREE.PerspectiveCamera(fov, W/H, 0.5, 3000); cam.position.copy(P); cam.lookAt(L);
+  const focus = P.distanceTo(focusAt ? new THREE.Vector3(...focusAt) : L);
+  s.traverse(o => { if(o.isSpotLight || o.isPointLight) o.intensity *= (window.LK ?? 0.18); });
+  const rt = new THREE.WebGLRenderTarget(W, H, {samples:4, type:THREE.HalfFloatType});
+  const comp = new EffectComposer(renderer, rt);
+  comp.addPass(new RenderPass(s, cam));
+  comp.addPass(new BokehPass(s, cam, {focus, aperture: aperture * (window.AP ?? 0.35), maxblur:0.006}));
+  comp.addPass(new UnrealBloomPass(new THREE.Vector2(W/2, H/2), bloom, 0.6, 0.72));
+  comp.addPass(new OutputPass());
+  const grade = new ShaderPass(GradeShader); grade.uniforms.seed.value = n * 3.7; comp.addPass(grade);
+  comp.render();
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const ctx = cv.getContext('2d');
+  ctx.drawImage(renderer.domElement, 0, 0); if(parts) caption(ctx, parts, sub);
+  rt.dispose(); comp.dispose?.();
+  s.traverse(o => { if(o.geometry) o.geometry.dispose(); });
+  return cv.toDataURL('image/png');
+};
+window.ready = true;
+</script></body></html>
