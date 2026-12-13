@@ -4,7 +4,7 @@ import sys, os, math, random; sys.path.insert(0, os.path.dirname(__file__))
 from vox import *
 
 OUT = sys.argv[sys.argv.index('--') + 1] if '--' in sys.argv else '/tmp/s03.png'
-reset(res=int(os.environ.get('RES', 720)), samples=int(os.environ.get('SPP', 64)), exposure=float(os.environ.get('EXP', 0.0)), look='AgX - Punchy')
+reset(res=int(os.environ.get('RES', 720)), samples=int(os.environ.get('SPP', 64)), exposure=float(os.environ.get('EXP', 0.35)), look='AgX - Punchy')
 R = random.Random(13)
 L = lambda h: srgb2lin(hexc(h))
 E = lambda k, d: float(os.environ.get(k, d))
@@ -26,7 +26,7 @@ MID_T = [day('mb1', 'brick', '#9a4a38', '#6a2e22', '#2a3446', 8), day('mw1', 'sq
 roofL = mat_color('roofL', '#a8aab0', 0.85); roofD = mat_color('roofD', '#6a6e78', 0.85); rimm = mat_color('rimm', '#c4c6cc', 0.8)
 green = mat_color('green', '#4f8a3e', 0.9); park = mat_color('park', '#c8a878', 0.9); acm = mat_color('ac3', '#b0b4bc', 0.7)
 CARS = [mat_color('c3_%d' % i, c, 0.35, 0.2) for i, c in enumerate(['#d03a3a', '#3a6ad0', '#e0c03a', '#f0f0f0', '#e07ab0', '#3ab07a', '#202020', '#e08a3a'])]
-white = mat_color('quartz', '#f4f5f7', 0.45)
+white = mat_color('quartz', '#ffffff', 0.45, emit=0.35, emit_color='#ffffff')
 asph = mat_color('asph3', '#3c3e44', 0.85); dash = mat_color('dash3', '#eceef0', 0.6); yel = mat_color('yel3', '#e8c040', 0.6)
 walk = mat_color('walk3', '#9a9ca2', 0.85); leaf = mat_color('leaf3', '#3f7a30', 0.9); trunk = mat_color('trunk3', '#6a4a2e', 0.9)
 neon = mat_color('neon3', '#a060ff', 0.3, emit=5, emit_color='#a060ff')
@@ -55,7 +55,7 @@ def palm(x, y, z, h=7):
         for k in range(1, 4): B.add(palmL, tx + dx * k - 0.5, y + dy * k - 0.5, z + h - k * 0.35, tx + dx * k + 0.5, y + dy * k + 0.5, z + h - k * 0.35 + 0.5)
 
 def glyph(ch, cx, cy, base, cell=E('GCELL', 5.4)):
-    block_text(B, white, ch, (cx, cy, base), cell=cell, depth=1.6)
+    block_text(B, white, ch, (cx, cy, base), cell=cell, depth=0.45, gap=0.02)
 
 # ---------------------------------------------------------------- STREET (diagonal from bottom-left into the city)
 B.add(mat_color('ground3', '#7a7c80', 0.9), -800, -200, -1, 800, 1400, 0)
