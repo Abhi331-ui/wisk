@@ -382,3 +382,60 @@ def mat_water(name, color, rough=0.18, ripple=0.25, scale=0.08):
     bp = nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = ripple
     nt.links.new(nz.outputs['Fac'], bp.inputs['Height']); nt.links.new(bp.outputs['Normal'], bs.inputs['Normal'])
     return m
+
+# ======================================================================= Blok character (imported from the three.js model)
+_BLOK_CACHE = {}
+def add_blok(pose, loc, rot_z_deg=0.0, height=2.0, hair_radius=None):
+    """Import Blok (GLB exported from blok_model.js) and place him. height = total height in scene units.
+    Hair line-strands are converted to thin curves so Cycles renders them."""
+    import os as _os
+    blend = _os.path.join(_os.path.dirname(__file__), 'assets', 'blok_%s.blend' % pose)
+    if _os.path.exists(blend) and not _os.environ.get('NOCACHE'):           # fast path: append the prepared pose
+        with bpy.data.libraries.load(blend, link=False) as (src, dst):
+            dst.objects = list(src.objects)
+        root = None
+        for o in dst.objects:
+            if o is None or o.type == 'CAMERA' or o.type == 'LIGHT': continue
+            bpy.context.scene.collection.objects.link(o)
+            if o.name.startswith('BLOK_ROOT'): root = o
+        root.location = loc; root.rotation_euler = (0, 0, math.radians(rot_z_deg)); root.scale = (height, height, height)
+        return root
+    path = _os.path.join(_os.path.dirname(__file__), 'assets', 'blok_%s.glb' % pose)
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=path)
+    new = [o for o in bpy.data.objects if o not in before]
+    root = bpy.data.objects.new('Blok_' + pose, None); bpy.context.scene.collection.objects.link(root)
+    for o in new:
+        if o.parent is None: o.parent = root
+    # measure native height
+    import mathutils
+    zs = []
+    for o in new:
+        if o.type == 'MESH' and o.data.vertices:
+            mw = o.matrix_world
+            vv = o.data.vertices; st = max(1, len(vv) // 200); zs += [(mw @ vv[i].co).z for i in range(0, len(vv), st)]
+    native_h = (max(zs) - min(zs)) if zs else 28.0
+    s = height / native_h
+    root.scale = (s, s, s); root.location = loc; root.rotation_euler = (0, 0, math.radians(rot_z_deg))
+    # hair: mesh with only edges -> curve with small bevel
+    hm = bpy.data.materials.new('BlokHair'); hm.use_nodes = True; nt = hm.node_tree; nt.nodes.clear()
+    hb = nt.nodes.new('ShaderNodeBsdfHairPrincipled'); hb.parametrization = 'MELANIN'
+    hb.inputs['Melanin'].default_value = 0.82; hb.inputs['Melanin Redness'].default_value = 0.45; hb.inputs['Roughness'].default_value = 0.35
+    ho = nt.nodes.new('ShaderNodeOutputMaterial'); nt.links.new(hb.outputs[0], ho.inputs['Surface'])
+    for o in new:
+        if o.type == 'MESH' and len(o.data.polygons) == 0 and len(o.data.edges) > 0:
+            keep = int(_os.environ.get('HAIRKEEP', 5))          # keep 1 strand in N (18 segments per strand)
+            if keep > 1:
+                bm = bmesh.new(); bm.from_mesh(o.data); bm.edges.ensure_lookup_table()
+                kill = [e for i, e in enumerate(bm.edges) if (i // 18) % keep != 0]
+                bmesh.ops.delete(bm, geom=kill, context='EDGES')
+                bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_edges], context='VERTS')
+                bm.to_mesh(o.data); bm.free()
+            bpy.context.view_layer.objects.active = o
+            for ob in bpy.context.selected_objects: ob.select_set(False)
+            o.select_set(True)
+            bpy.ops.object.convert(target='CURVE')
+            o.data.bevel_depth = hair_radius if hair_radius else 0.06
+            o.data.bevel_resolution = 0
+            o.data.materials.clear(); o.data.materials.append(hm)
+    return root
