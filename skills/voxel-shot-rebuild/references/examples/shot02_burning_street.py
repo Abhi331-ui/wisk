@@ -6,7 +6,7 @@ from vox import *
 
 OUT = sys.argv[sys.argv.index('--') + 1] if '--' in sys.argv else '/tmp/s02.png'
 TEXT = os.environ.get('TXT', '$500\nMILLION')
-reset(res=int(os.environ.get('RES', 720)), samples=int(os.environ.get('SPP', 64)), exposure=float(os.environ.get('EXP', 0.6)), look='AgX - Punchy')
+reset(res=int(os.environ.get('RES', 720)), samples=int(os.environ.get('SPP', 64)), exposure=float(os.environ.get('EXP', 0.75)), look='AgX - Punchy')
 R = random.Random(5)
 L = lambda h: srgb2lin(hexc(h))
 E = lambda k, d: float(os.environ.get(k, d))
@@ -15,7 +15,7 @@ def mc(name, col, rough=0.7, metal=0.0, emit=0.0, ecol=None):
     if name not in M: M[name] = mat_color(name, col, rough, metal, emit=emit, emit_color=ecol or col)
     return M[name]
 
-world_split([(0.0, L('#040201')), (0.5, L('#0e0704')), (1.0, L('#050302'))], L('#7a4422'), E('AMB', 0.9), bg_strength=1.0)
+world_split([(0.0, L('#040201')), (0.5, L('#0e0704')), (1.0, L('#050302'))], L('#8a5a2a'), E('AMB', 1.0), bg_strength=1.0)
 B = Boxes()
 
 # ================================================================ materials
@@ -114,8 +114,8 @@ ledT[0:2, :, :3] = L('#1a0c04'); ledT[:, 0:2, :3] = L('#1a0c04')
 led = mat_pixel('led2', pixel_image('led2_t', ledT), rough=0.8, scale=1.3)[0]
 B.add(led, -30, EY - 0.4, 11, 30, EY - 0.05, 39.5)
 B.add(mc('ledframe2', '#2e1a0e', 0.8), -27, EY - 0.6, 11, 27, EY - 0.4, 12); B.add(mc('ledframe2', '#2e1a0e', 0.8), -31, EY - 0.6, 39.5, 31, EY - 0.4, 40.5)
-lava = mat_pixel('lava2', pixel_image('lava2_t', noise_tile(L('#c8420a'), [L('#ff7a18'), L('#8a2a04'), L('#e85a10')], 0.55, seed=9)), rough=0.5, scale=1.0)
-lava[1].links.new(lava[2].outputs['Color'], lava[3].inputs['Emission Color']); lava[3].inputs['Emission Strength'].default_value = E('LAVA', 0.45)
+lava = mat_pixel('lava2', pixel_image('lava2_t', noise_tile(L('#c83c06'), [L('#ff7010'), L('#6a1e02'), L('#e05008'), L('#ffa020')], 0.6, seed=9)), rough=0.5, scale=1.0)
+lava[1].links.new(lava[2].outputs['Color'], lava[3].inputs['Emission Color']); lava[3].inputs['Emission Strength'].default_value = E('LAVA', 0.35)
 TCELL = E('CELL', 1.3)
 block_text(B, lava[0], TEXT, (0, EY - 1.4, E('TZ', 13.5)), cell=TCELL, depth=1.0)
 # street-level shop band: lattice (diamond) glass, coloured panels, signal row
@@ -153,7 +153,7 @@ def minivan(x, y, col, Lv=6.0, Hv=2.6, W=2.4, taxi=False):
     for k in (1.8, 3.6):
         B.add(body, x - W / 2 - 0.03, y + k, Hv - 1.15, x + W / 2 + 0.03, y + k + 0.18, Hv - 0.25)    # pillars
     B.add(dline, x - W / 2 - 0.03, y + 2.6, 0.7, x - W / 2 - 0.01, y + 2.7, Hv - 1.2)               # door seam
-    B.add(taill, x - W / 2 + 0.2, y - 0.03, 1.1, x + W / 2 - 0.2, y + 0.02, 1.8)                   # big rear light panel
+    B.add(taill, x - 0.2, y - 0.03, 1.05, x + W / 2 - 0.15, y + 0.02, 1.95)                         # big rear light panel
     B.add(dline, x - W / 2, y - 0.04, 0.5, x + W / 2, y, 1.0)
     for wy in (0.6, Lv - 1.4):
         for sx in (-W / 2 - 0.05, W / 2 - 0.15):
@@ -162,34 +162,64 @@ def minivan(x, y, col, Lv=6.0, Hv=2.6, W=2.4, taxi=False):
     if taxi:
         chk = mc('chk2', '#151010', 0.5)
         for k in range(10): B.add(chk if k % 2 else body, x - W / 2 - 0.04, y + 0.5 + k * 0.5, 1.0, x - W / 2 - 0.01, y + 1.0 + k * 0.5, 1.3)
-minivan(3.9, 0.6, '#c49a48', Lv=7.0, Hv=2.7, W=2.6)
+minivan(3.9, 0.6, '#a88232', Lv=7.0, Hv=2.7, W=2.6)
 minivan(3.9, 9.2, '#f0c030', taxi=True)
 minivan(3.9, 16.5, '#c8508a')
-minivan(3.9, 23.5, '#c49a48')
+minivan(3.9, 23.5, '#a88232')
 
-# ================================================================ voxel fire (cream core -> orange edge), with glow volume + lights
-FIRE_C = [mc('fireA', '#fff0c8', 0.5, emit=E('F1', 8), ecol='#ffe8b8'), mc('fireB', '#ffb050', 0.5, emit=E('F2', 6), ecol='#ffa040'),
-          mc('fireC', '#ff6a10', 0.5, emit=E('F3', 4), ecol='#ff5a08')]
+# ================================================================ FIRE: crossed-plane flame sprites (pixel flame texture, emissive, see-through)
+def flame_sprite(seed, W=16, H=20):
+    """soft rounded flame blob (dense, fully filled), bright core -> orange rim, few short tongues on top."""
+    rr = np.random.default_rng(seed); a = np.zeros((H, W, 4))
+    prof = np.array([np.sin(np.pi * (x + 0.5) / W) ** 0.6 for x in range(W)]) * rr.uniform(0.78, 0.95)
+    for x in range(W):
+        h = prof[x] * H + rr.integers(-1, 2)
+        for y in range(H):
+            yb = H - 1 - y
+            if yb < h:
+                core = (abs(x - W / 2 + 0.5) < W * 0.28) and yb < h * 0.7
+                t = yb / max(h, 1)
+                col = L('#fff2cc') if core else (L('#ffc860') if t < 0.6 else L('#ff8a20'))
+                if t > 0.85: col = L('#ff6a10')
+                a[y, x, :3] = col; a[y, x, 3] = 1
+    return a
+SPRITES = []
+for s in range(6):
+    arr = flame_sprite(100 + s); img = pixel_image('flame%d' % s, arr)
+    m = bpy.data.materials.new('flameM%d' % s); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear()
+    tc = nt.nodes.new('ShaderNodeTexCoord'); tx = nt.nodes.new('ShaderNodeTexImage'); tx.image = img; tx.interpolation = 'Closest'; tx.extension = 'CLIP'
+    em = nt.nodes.new('ShaderNodeEmission'); em.inputs['Strength'].default_value = E('FIRE', 7.0)
+    tr = nt.nodes.new('ShaderNodeBsdfTransparent'); mx = nt.nodes.new('ShaderNodeMixShader'); out = nt.nodes.new('ShaderNodeOutputMaterial')
+    nt.links.new(tc.outputs['UV'], tx.inputs['Vector']); nt.links.new(tx.outputs['Color'], em.inputs['Color'])
+    nt.links.new(tx.outputs['Alpha'], mx.inputs['Fac']); nt.links.new(tr.outputs[0], mx.inputs[1]); nt.links.new(em.outputs[0], mx.inputs[2])
+    nt.links.new(mx.outputs[0], out.inputs['Surface']); SPRITES.append(m)
+import bmesh as _bm
+FIRE_BM = {}
+def _quad(m, cx, cy, cz, w, h, ang):
+    bm = FIRE_BM.setdefault(m.name, (_bm.new(), m))[0]; uv = bm.loops.layers.uv.verify()
+    dx, dy = math.cos(ang) * w / 2, math.sin(ang) * w / 2
+    vs = [bm.verts.new(p) for p in ((cx - dx, cy - dy, cz), (cx + dx, cy + dy, cz), (cx + dx, cy + dy, cz + h), (cx - dx, cy - dy, cz + h))]
+    f = bm.faces.new(vs)
+    for lp, (u, v) in zip(f.loops, ((0, 0), (1, 0), (1, 1), (0, 1))): lp[uv].uv = (u, v)
 FIRES = []
 def fire(cx, cy, cz, w, h, dense=1.0):
-    n = int(18 * w * h * dense)
-    for _ in range(n):
-        t = R.random() ** 0.8; rad = (w / 2) * (1 - 0.7 * t)
-        x, y = cx + R.uniform(-rad, rad), cy + R.uniform(-rad * 0.5, rad * 0.5); z = cz + t * h
-        s = R.uniform(0.12, 0.3) * (1 - 0.6 * t)
-        core = abs(x - cx) < rad * 0.45 and t < 0.6
-        m = FIRE_C[0] if core else (FIRE_C[1] if t < 0.7 else FIRE_C[2])
-        B.add(m, x - s, y - s, z - s, x + s, y + s, z + s)
+    """a burning spot: several crossed flame sprites side by side (like voxel-game fire), plus a light."""
+    n = max(1, int(round(w / 1.1 * dense)))
+    for i in range(n):
+        x = cx + (i - (n - 1) / 2) * (w / n) + R.uniform(-0.2, 0.2); y = cy + R.uniform(-0.3, 0.3)
+        hh = h * R.uniform(0.8, 1.1); ww = (w / n) * 2.0
+        m = R.choice(SPRITES); a0 = math.radians(45 + R.uniform(-10, 10))
+        _quad(m, x, y, cz, ww, hh, a0); _quad(m, x, y, cz, ww, hh, a0 + math.pi / 2)
     FIRES.append((cx, cy, cz + h * 0.4, w, h))
 for side in (-1, 1):                                                        # fires on the slabs along both facades
     face = side * 16.0
-    for _ in range(30 if side < 0 else 20):
-        y = R.uniform(-10, 12); f = R.randint(1, 9); z = f * 4 + 0.2
-        if side < 0 and R.random() < 0.5: y = R.uniform(-2, 10); f = R.randint(1, 5); z = f * 4 + 0.2
-        fire(face - side * 0.8, y, z, R.uniform(1.6, 3.2), R.uniform(1.2, 2.4))
+    if side > 0: face = 16.6
+    for _ in range(46):                                                     # dense fire on the near towers' slabs
+        y = R.uniform(-4, 12); f = R.randint(1, 8); z = f * 4 + 0.2
+        fire(face - side * R.uniform(0.4, 1.6), y, z, R.uniform(2.6, 4.5), R.uniform(1.6, 2.6), 1.2)
 for _ in range(22):                                                         # small fires on top of the lava letters
     fire(R.uniform(-22, 22), EY - 1.9, R.choice((13.5 + 7 * TCELL, 13.5 + 16 * TCELL)) + 0.05, R.uniform(1.2, 2.0), R.uniform(0.9, 1.5), 1.2)
-fire(7.4, 4.5, 2.9, 3.6, 2.6, 1.3); fire(10.5, 9, 3.0, 4.0, 2.6, 1.1)       # big blaze over the cars (right)
+fire(6.6, 4.0, 2.75, 4.0, 2.6, 1.6); fire(8.4, 8.0, 2.75, 4.0, 2.8, 1.6); fire(10.0, 12, 3.0, 4.0, 3.0, 1.4)       # big blaze over the cars (right)
 fire(-15.0, 22, 6.2, 4.0, 2.4); fire(15.0, 24, 6.2, 4.0, 2.4); fire(-12.5, 6.0, 0.3, 3.0, 2.4, 1.2); fire(-13.5, 4.0, 4.2, 3.0, 2.2)
 # embers
 ember = mc('ember2', '#ffb060', 0.3, emit=14, ecol='#ff9040')
@@ -208,18 +238,21 @@ for tx, ty in ((-13.5, 18), (13.5, 20)):
         ox, oy, oz = R.uniform(-2, 2), R.uniform(-2, 2), R.uniform(3, 7)
         if ox * ox + oy * oy + (oz - 5) ** 2 < 5: B.add(leaf, tx + ox - 0.35, ty + oy - 0.35, oz - 0.35, tx + ox + 0.35, ty + oy + 0.35, oz + 0.35)
 B.build()
+for name, (bm, m) in FIRE_BM.items():
+    me = bpy.data.meshes.new('fire_' + name); bm.to_mesh(me); bm.free(); ob = bpy.data.objects.new('fire_' + name, me)
+    ob.data.materials.append(m); ob.visible_shadow = False; bpy.context.scene.collection.objects.link(ob)
 
 # fire glow: warm emissive volumes around each fire + point lights
 glowm = bpy.data.materials.new('fireglow'); glowm.use_nodes = True; nt = glowm.node_tree; nt.nodes.clear()
 vv = nt.nodes.new('ShaderNodeVolumePrincipled'); vv.inputs['Density'].default_value = 0.0
-vv.inputs['Emission Strength'].default_value = E('GLOW', 0.06); vv.inputs['Emission Color'].default_value = (*L('#ff8a3a'), 1)
+vv.inputs['Emission Strength'].default_value = E('GLOW', 0.06); vv.inputs['Emission Color'].default_value = (*L('#ffa040'), 1)
 oo = nt.nodes.new('ShaderNodeOutputMaterial'); nt.links.new(vv.outputs[0], oo.inputs['Volume'])
-for (cx, cy, cz, w, h) in FIRES[:60]:
+for (cx, cy, cz, w, h) in FIRES[:90]:
     bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=1, location=(cx, cy, cz)); g = bpy.context.active_object
     g.scale = (w * 0.9, w * 0.9, h * 0.9); g.data.materials.append(glowm); g.visible_shadow = False
 for i, (cx, cy, cz, w, h) in enumerate(FIRES):
-    if i % 2 == 0 or w > 3: point((cx, cy, cz), E('FL', 45) * w * h, L('#ff8a40'), w * 0.4)
-area((0, EY - 14, 28), (80, 0, 0), E('LEDL', 1400), 50, L('#ff7a30'))
+    if i % 2 == 0 or w > 3: point((cx, cy, cz), E('FL', 18) * w * h, L('#ffa050'), w * 0.4)
+area((0, EY - 14, 28), (80, 0, 0), E('LEDL', 300), 50, L('#ff7a30'))
 
 # ================================================================ Blok (walking at camera)
 add_blok(os.environ.get('POSE', 'neutral'), (0.0, 1.3, 0.0), rot_z_deg=0, height=E('BH', 1.95))
@@ -231,5 +264,5 @@ hz = haze(E('HD', 0.0008), L('#ff9a5a'), size=1, emit=E('HE', 0.0002), top=60); 
 CAM = (E('CX', 0.0), E('CY', -3.6), E('CZ', 2.2))
 pitch = math.radians(E('PITCH', 3.0))
 camera(CAM, (CAM[0], CAM[1] + 100 * math.cos(pitch), CAM[2] + 100 * math.sin(pitch)), lens=E('LENS', 16.5), fstop=E('FSTOP', 5.6), focus=E('FOCUS', 4.9))
-bloom(E('BLOOM', 0.35), 1.0, 0.6)
+bloom(E('BLOOM', 0.18), 2.5, 0.5)
 render(OUT) if not os.environ.get('NORENDER') else None
