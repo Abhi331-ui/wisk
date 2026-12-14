@@ -79,5 +79,6 @@ letter is fully visible in frame and nothing covers it. Check this on every rech
 - `scripts/compare_sheet.py`: the deliverable side-by-side
 - `references/playbook.md`: lessons, camera solving, lighting recipes, traps, performance
 - `references/kit_api.md`: kit reference
+- `references/prompt_pack.md`: text prompts for AI image/video tools in the same look (when the user asks for prompts)
 - `references/examples/`: complete shot scripts that passed the user's review
 - `assets/blok/`: Blok's source model (three.js) and exporters, used by setup.sh
